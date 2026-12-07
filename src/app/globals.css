@@ -141,3 +141,66 @@ input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* ——— Loading: the Weave mark weaving itself ——— */
+.looma-loader {
+  opacity: 0;
+  animation: loader-appear 300ms ease-out 180ms forwards;
+}
+.looma-thread {
+  opacity: 0.22;
+  animation: thread-weave 1.8s ease-in-out infinite;
+}
+@keyframes loader-appear {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes thread-weave {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  35%,
+  55% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .looma-loader {
+    animation: none;
+    opacity: 1;
+  }
+  .looma-thread {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ——— Skeletons: soft shapes with a slow shimmer ——— */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--line) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+.skeleton-screen {
+  opacity: 0;
+  animation: loader-appear 250ms ease-out 120ms forwards;
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+  .skeleton-screen {
+    animation: none;
+    opacity: 1;
+  }
+}
