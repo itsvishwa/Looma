@@ -9,28 +9,34 @@ export function SavedToast() {
   const router = useRouter();
   const pathname = usePathname();
   const saved = params.get("saved");
-  const [visible, setVisible] = useState(false);
+  // Which message is showing, and a counter so saving again restarts the timer.
+  const [shown, setShown] = useState<{ label: string; n: number } | null>(null);
 
   useEffect(() => {
     if (!saved) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVisible(true);
+    setShown((s) => ({ label: saved === "sessions" ? "Signed out of other devices" : "Saved ✓", n: (s?.n ?? 0) + 1 }));
     const next = new URLSearchParams(params);
     next.delete("saved");
     const qs = next.toString();
     router.replace(pathname + (qs ? `?${qs}` : ""), { scroll: false });
-    const t = setTimeout(() => setVisible(false), 2200);
-    return () => clearTimeout(t);
   }, [saved, params, pathname, router]);
 
-  if (!visible) return null;
-  const label = saved === "sessions" ? "Signed out of other devices" : "Saved ✓";
+  // Its own effect: tidying the URL above re-runs that one, which must not cancel the hide timer.
+  const n = shown?.n;
+  useEffect(() => {
+    if (n === undefined) return;
+    const t = setTimeout(() => setShown(null), 2200);
+    return () => clearTimeout(t);
+  }, [n]);
+
+  if (!shown) return null;
   return (
     <div
       role="status"
       className="fade-in fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm text-bg shadow-lg"
     >
-      {label}
+      {shown.label}
     </div>
   );
 }

@@ -2,6 +2,11 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.1.1] - 2026-12-07
+
+### Fixed
+- The "Saved ✓" message after saving stayed at the top of the screen until the page was refreshed. It now disappears by itself after a couple of seconds.
+
 ## [3.1.0] - 2026-12-07
 
 ### Added
@@ -116,6 +121,7 @@ A full UI review: spacing, sizes, colours and motion made consistent across ever
 - CSV and JSON export.
 - Installable PWA.
 
+[3.1.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.1
 [3.1.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.0
 [3.0.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.1
 [3.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.0
