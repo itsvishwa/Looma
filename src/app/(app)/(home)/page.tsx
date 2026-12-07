@@ -137,11 +137,14 @@ export default async function Dashboard() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{a.name}</span>
-                    <span className="block text-sm text-muted">
-                      {days === 0 ? "Due today" : `Due ${relativeDays(s.nextDue, today)}`} · {formatDate(s.nextDue)}
+                    <span className="block truncate text-sm text-muted">
+                      {days === 0 ? "Due today" : `Due ${relativeDays(s.nextDue, today)}`}
                     </span>
                   </span>
-                  <Money minor={s.owed} currency={a.currency} tone="plain" className="font-medium" />
+                  <span className="flex shrink-0 flex-col items-end">
+                    <Money minor={s.owed} currency={a.currency} tone="plain" className="whitespace-nowrap font-medium" />
+                    <span className="text-sm text-muted">{formatDate(s.nextDue)}</span>
+                  </span>
                 </Link>
               );
             })}
