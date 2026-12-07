@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // Lets a test build live next to a running dev server (e.g. NEXT_DIST_DIR=.next-test).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   serverExternalPackages: ["mongodb"],
+  // Keep every page (and file) out of search engines, even if the URL leaks.
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }];
+  },
   turbopack: {
     rules: {
       "*.css": {

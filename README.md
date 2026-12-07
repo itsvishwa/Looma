@@ -30,6 +30,10 @@ The first visit opens a short setup: choose your home currency and a password. T
 
 ## Deploy your own (free)
 
+> **Tip: deploy from a private repo.** If you connect a *public* repo to Vercel, GitHub shows your deployment URL
+> in the repo's "Deployments" sidebar and on commit checks. Create a **private** repo (e.g. `looma-personal`),
+> push this code to it, and connect *that* one to Vercel. See [Keeping your instance private](#keeping-your-instance-private).
+
 1. **Database:** create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas) → *Database Access*: add a user →
    *Network Access*: allow `0.0.0.0/0` (Vercel has no fixed IPs; your password-protected user is the gate) →
    copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
@@ -42,6 +46,23 @@ The first visit opens a short setup: choose your home currency and a password. T
    | `SETUP_CODE` | *(recommended)* any secret phrase; first-time setup asks for it so nobody else can claim your fresh deployment |
 
 3. Open your deployment, finish setup, then on your phone use **Share → Add to Home Screen** (iOS) or **Install app** (Android/Chrome).
+
+## Keeping your instance private
+
+1. Create a private repo and add it as a second remote:
+   ```bash
+   gh repo create looma-personal --private
+   git remote add personal https://github.com/<you>/looma-personal.git
+   git push personal main
+   ```
+2. In Vercel, import **`looma-personal`** (not the public repo) and set the environment variables above for
+   **Production only**.
+3. In Vercel → Settings → Git, consider turning off preview deployments so branches don't get their own public URLs
+   wired to your database.
+4. To update your instance with new Looma changes: `git pull origin main && git push personal main`.
+
+Looma also tells search engines not to index it (`robots.txt`, meta tags and an `X-Robots-Tag` header), so your
+address won't show up in search results even if it leaks.
 
 ## Privacy & security
 

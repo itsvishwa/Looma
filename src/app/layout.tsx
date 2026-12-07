@@ -9,6 +9,7 @@ const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Looma", template: "%s · Looma" },
   description: "Calm, private money tracking.",
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   applicationName: "Looma",
   appleWebApp: { capable: true, title: "Looma", statusBarStyle: "default" },
 };
