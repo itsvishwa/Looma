@@ -30,8 +30,8 @@ It runs on your own free database and explains every money word in plain English
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img src="docs/images/hero-light.png" alt="Looma on a laptop and a phone, showing the home screen with net worth, this month's spending and recent transactions" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.jpg">
+  <img src="docs/images/hero-light.jpg" alt="A calm illustration of three stones stacked in balance beside still water" width="100%">
 </picture>
 
 </div>
