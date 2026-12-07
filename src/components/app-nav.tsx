@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Wallet, Plus, ListOrdered, Settings2 } from "lucide-react";
 import { cn } from "./ui";
+import { LoomaSymbol } from "./logo";
 
 const ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -21,11 +22,8 @@ export function SideNav() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 px-4 py-6 md:flex">
       <Link href="/" className="mb-6 flex items-center gap-2.5 px-3">
-        <span className="flex size-8 items-center justify-center rounded-xl bg-accent-soft">
-          <svg width="18" height="18" viewBox="0 0 64 64" aria-hidden>
-            <circle cx="32" cy="34" r="16" fill="none" stroke="var(--accent)" strokeWidth="6" />
-            <path d="M14 34c7-10 29-10 36 0" fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" />
-          </svg>
+        <span className="flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <LoomaSymbol size={20} />
         </span>
         <span className="text-lg font-semibold tracking-tight">Looma</span>
       </Link>

@@ -2,10 +2,10 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { setupAction, type FormState } from "@/app/actions/auth";
-import { Button, Card, Field, Input, Select } from "@/components/ui";
+import { Button, Card, Field, Input } from "@/components/ui";
+import { Picker } from "@/components/picker";
+import { currencyOptions } from "@/lib/currency-options";
 import { Term } from "@/components/term";
-
-const POPULAR = ["LKR", "USD", "EUR", "GBP", "INR", "AUD", "CAD", "SGD", "AED", "JPY"];
 
 function guessCurrency(): string {
   try {
@@ -20,7 +20,7 @@ function guessCurrency(): string {
   }
 }
 
-export function SetupForm({ currencies, needsCode }: { currencies: { code: string; name: string }[]; needsCode: boolean }) {
+export function SetupForm({ currencies, needsCode }: { currencies: string[]; needsCode: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setupAction, {});
   const [currency, setCurrency] = useState("USD");
   const [tz, setTz] = useState("UTC");
@@ -32,8 +32,6 @@ export function SetupForm({ currencies, needsCode }: { currencies: { code: strin
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
 
-  const popular = currencies.filter((c) => POPULAR.includes(c.code)).sort((a, b) => POPULAR.indexOf(a.code) - POPULAR.indexOf(b.code));
-  const rest = currencies.filter((c) => !POPULAR.includes(c.code));
   const fe = state.fieldErrors ?? {};
 
   return (
@@ -45,18 +43,7 @@ export function SetupForm({ currencies, needsCode }: { currencies: { code: strin
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="timeZone" value={tz} />
         <Field label={<Term id="base-currency">Your home currency</Term>} hint="Totals and net worth are shown in this. You can't change it later." htmlFor="baseCurrency" error={fe.baseCurrency}>
-          <Select id="baseCurrency" name="baseCurrency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            <optgroup label="Common">
-              {popular.map((c) => (
-                <option key={c.code} value={c.code}>{c.code} · {c.name}</option>
-              ))}
-            </optgroup>
-            <optgroup label="All currencies">
-              {rest.map((c) => (
-                <option key={c.code} value={c.code}>{c.code} · {c.name}</option>
-              ))}
-            </optgroup>
-          </Select>
+          <Picker id="baseCurrency" name="baseCurrency" value={currency} onChange={setCurrency} options={currencyOptions(currencies)} searchPlaceholder="Search currencies" aria-label="Home currency" />
         </Field>
         <Field label="Create a password" htmlFor="password" error={fe.password} hint="At least 8 characters. There's no email reset, so keep it somewhere safe.">
           <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} />

@@ -108,9 +108,32 @@ body {
   }
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* Pointer cursor on everything clickable (Tailwind v4 no longer adds it to buttons). */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"],
+[role="radio"],
+select:not(:disabled),
+summary,
+label:has(> input[type="checkbox"]),
+label:has(> input[type="date"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="date"]:not(:disabled),
+input[type="month"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* In the base layer so components can opt out with utilities like focus-visible:outline-none. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 input[type="number"]::-webkit-inner-spin-button,

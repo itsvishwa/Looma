@@ -3,7 +3,9 @@
 import { useActionState, useState } from "react";
 import { Landmark, Banknote, CreditCard } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
-import { Button, Card, Field, FormError, Input, Select, cn } from "./ui";
+import { Button, Card, Field, FormError, Input, cn } from "./ui";
+import { Picker } from "./picker";
+import { currencyOptions } from "@/lib/currency-options";
 import { Term } from "./term";
 import { SOFT_COLORS, type Account, type AccountType } from "@/lib/domain/types";
 import { toDecimalString } from "@/lib/money";
@@ -91,14 +93,7 @@ export function AccountForm({
           error={fe.currency}
           hint={currencyLocked ? "Locked, because this account already has transactions." : undefined}
         >
-          <Select id="currency" name="currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={currencyLocked}>
-            {currencies.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-          {currencyLocked && <input type="hidden" name="currency" value={currency} />}
+          <Picker id="currency" name="currency" value={currency} onChange={setCurrency} disabled={currencyLocked} options={currencyOptions(currencies)} searchPlaceholder="Search currencies" aria-label="Currency" />
         </Field>
       </Card>
 

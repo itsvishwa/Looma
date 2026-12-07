@@ -1,4 +1,9 @@
-# Looma
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/looma-weave-lockup-dark.svg">
+    <img src="public/brand/looma-weave-lockup-light.svg" alt="Looma" width="320">
+  </picture>
+</p>
 
 **Calm, private money tracking.** Looma is a soft, minimal personal finance app you host yourself.
 It covers bank accounts, credit cards and cash in any currency, logs a transaction in a few taps,

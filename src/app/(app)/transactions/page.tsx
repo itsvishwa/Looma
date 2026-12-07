@@ -3,7 +3,8 @@ import { Search } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { listTransactions, type TxFilter } from "@/lib/server/transactions";
 import { monthEnd, monthStart } from "@/lib/domain/dates";
-import { Card, EmptyState, Input, LinkButton, PageHeader, Select } from "@/components/ui";
+import { Card, EmptyState, Input, LinkButton, PageHeader } from "@/components/ui";
+import { Picker } from "@/components/picker";
 import { TransactionList } from "@/components/transaction-list";
 
 export const metadata = { title: "Activity" };
@@ -45,28 +46,33 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           <Input name="q" defaultValue={q} placeholder="Search payee or note" className="pl-11" />
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Select name="account" defaultValue={account ?? ""} aria-label="Account" className="h-10 text-sm">
-            <option value="">All accounts</option>
-            {ctx.allAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-          <Select name="category" defaultValue={category ?? ""} aria-label="Category" className="h-10 text-sm">
-            <option value="">All categories</option>
-            {ctx.categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon} {c.name}
-              </option>
-            ))}
-          </Select>
-          <Select name="kind" defaultValue={kind ?? ""} aria-label="Type" className="h-10 text-sm">
-            <option value="">All types</option>
-            <option value="expense">Expenses</option>
-            <option value="income">Income</option>
-            <option value="transfer">Transfers</option>
-          </Select>
+          <Picker
+            name="account"
+            size="sm"
+            aria-label="Account"
+            defaultValue={account ?? ""}
+            options={[{ value: "", label: "All accounts" }, ...ctx.allAccounts.map((a) => ({ value: a.id, label: a.name }))]}
+          />
+          <Picker
+            name="category"
+            size="sm"
+            aria-label="Category"
+            defaultValue={category ?? ""}
+            searchPlaceholder="Search categories"
+            options={[{ value: "", label: "All categories" }, ...ctx.categories.map((c) => ({ value: c.id, label: c.name, icon: c.icon }))]}
+          />
+          <Picker
+            name="kind"
+            size="sm"
+            aria-label="Type"
+            defaultValue={kind ?? ""}
+            options={[
+              { value: "", label: "All types" },
+              { value: "expense", label: "Expenses" },
+              { value: "income", label: "Income" },
+              { value: "transfer", label: "Transfers" },
+            ]}
+          />
           <Input type="month" name="month" defaultValue={month} aria-label="Month" className="h-10 text-sm" />
         </div>
         <div className="flex gap-2">
