@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Pause, Plus, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, LineChart, Pause, Plus, Repeat } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { budgetOverview } from "@/lib/server/budgets";
 import { listRecurring, waitingForConfirmation } from "@/lib/server/recurring";
@@ -10,7 +10,10 @@ import { formatMoney } from "@/lib/money";
 import { recurringLabel } from "@/lib/recurring-label";
 import { Card, EmptyState, LinkButton, Money, PageHeader, Progress, SectionTitle, cn } from "@/components/ui";
 import { Term } from "@/components/term";
-import { BudgetForm, BudgetRowView, ConfirmOccurrence } from "@/components/plan-widgets";
+import { BudgetForm, BudgetRowView, ConfirmOccurrence, GoalAddMoney } from "@/components/plan-widgets";
+import { listGoals } from "@/lib/server/goals";
+import { goalProgress } from "@/lib/domain/goals";
+import { goalSaved } from "@/lib/goal-accounts";
 
 export const metadata = { title: "Plan" };
 
@@ -23,7 +26,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const month = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : thisMonth;
   const isCurrent = month === thisMonth;
 
-  const [{ rows, unbudgeted }, items, waiting] = await Promise.all([budgetOverview(month), listRecurring(), waitingForConfirmation(today)]);
+  const [{ rows, unbudgeted }, items, waiting, goals] = await Promise.all([budgetOverview(month), listRecurring(), waitingForConfirmation(today), listGoals()]);
   const budgeted = new Set(rows.map((r) => r.budget.categoryId));
   const free = ctx.categories.filter((c) => c.kind === "expense" && !budgeted.has(c.id));
   const totals = rows.reduce(
@@ -36,7 +39,15 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
 
   return (
     <div className="fade-in flex flex-col gap-8">
-      <PageHeader title="Plan" subtitle="Budgets, and the things that repeat." />
+      <PageHeader
+        title="Plan"
+        subtitle="Budgets, goals, and the things that repeat."
+        action={
+          <LinkButton href="/plan/forecast" variant="ghost" className="h-9 shrink-0 px-3 text-sm">
+            <LineChart size={15} /> Forecast
+          </LinkButton>
+        }
+      />
 
       {waiting.length > 0 && (
         <section>
@@ -140,6 +151,60 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
           <p className="mt-2 px-1 text-xs text-muted">
             <Term id="rollover" />: leftover money carries into the next month, and overspending comes out of it.
           </p>
+        )}
+      </section>
+
+      <section id="goals">
+        <SectionTitle
+          action={
+            <LinkButton href="/plan/goals/new" variant="ghost" className="h-8 px-3 text-sm">
+              <Plus size={15} /> New
+            </LinkButton>
+          }
+        >
+          <Term id="goal">Goals</Term>
+        </SectionTitle>
+        {goals.length === 0 ? (
+          <EmptyState icon="🎯" title="No goals yet">
+            An emergency fund, a trip, a new laptop. Set a target and a date, and Looma shows how much to put aside each month.
+            <div className="mt-4">
+              <LinkButton href="/plan/goals/new">Set a goal</LinkButton>
+            </div>
+          </EmptyState>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {goals.map((g) => {
+              const p = goalProgress(g, goalSaved(g, ctx.accountsById), today);
+              return (
+                <Card key={g.id} className="flex flex-col gap-3">
+                  <Link href={`/plan/goals/${g.id}`} className="-m-2 flex items-start gap-3 rounded-2xl p-2 hover:bg-surface-2">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg">{g.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{g.name}</span>
+                      <span className="block text-sm text-muted">
+                        {formatMoney(p.saved, base)} of {formatMoney(g.target, base)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-medium">{Math.floor(p.percent)}%</span>
+                  </Link>
+                  <Progress value={p.percent} tone="calm" />
+                  <p className={cn("text-xs", p.status === "late" ? "text-warn" : "text-muted")}>
+                    {p.status === "done"
+                      ? "Reached! 🎉"
+                      : p.status === "late"
+                        ? `The date has passed, with ${formatMoney(p.remaining, base)} to go. Pick a new date?`
+                        : p.perMonth !== undefined
+                          ? `Save ${formatMoney(p.perMonth, base)} a month to reach it by ${formatDate(g.targetDate!, { month: "short", year: "numeric" })}.`
+                          : `${formatMoney(p.remaining, base)} to go.`}
+                  </p>
+                  {g.accountIds.length === 0 && p.status !== "done" && <GoalAddMoney id={g.id} baseCurrency={base} />}
+                  {g.accountIds.length > 0 && (
+                    <p className="text-xs text-muted">Counting {g.accountIds.map((id) => ctx.accountsById[id]?.name).filter(Boolean).join(", ")}</p>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
         )}
       </section>
 

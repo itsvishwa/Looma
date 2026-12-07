@@ -4,13 +4,18 @@ import { loadContext } from "@/lib/server/context";
 import { ACCOUNT_GROUP_LABEL, type AccountType } from "@/lib/domain/types";
 import { summarizeCard } from "@/lib/domain/card";
 import { cardStatements } from "@/lib/server/cards";
-import { relativeDays } from "@/lib/domain/dates";
+import { formatDate, relativeDays } from "@/lib/domain/dates";
+import { nextPaymentDate } from "@/lib/domain/loan";
+import { fdStatus } from "@/lib/domain/fd";
+import { listPeople } from "@/lib/server/people";
+import { personBalances } from "@/lib/server/transactions";
+import { formatMoney } from "@/lib/money";
 import { Card, Dot, EmptyState, LinkButton, Money, Notice, PageHeader, SectionTitle } from "@/components/ui";
 import { Term } from "@/components/term";
 
 export const metadata = { title: "Accounts" };
 
-const ORDER: AccountType[] = ["bank", "cash", "credit_card"];
+const ORDER: AccountType[] = ["bank", "cash", "credit_card", "loan", "fixed_deposit"];
 
 export default async function AccountsPage({ searchParams }: PageProps<"/accounts">) {
   const { added } = await searchParams;
@@ -18,6 +23,9 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
   const dues = Object.fromEntries(
     await Promise.all(accounts.filter((a) => a.type === "credit_card").map(async (a) => [a.id, (await cardStatements(a, today, 0))?.cycle.current] as const)),
   );
+  const [people, balances] = await Promise.all([listPeople(), personBalances()]);
+  const owedToYou = Object.values(balances).filter((b) => b > 0).reduce((s, b) => s + b, 0);
+  const youOwe = Object.values(balances).filter((b) => b < 0).reduce((s, b) => s - b, 0);
   const base = settings.baseCurrency;
   const archived = allAccounts.filter((a) => a.archived);
   const justAdded = typeof added === "string" ? accounts.find((a) => a.id === added) : undefined;
@@ -82,11 +90,19 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                                   ? `${dues[a.id]!.dueDate < today ? "Was due" : "Due"} ${relativeDays(dues[a.id]!.dueDate, today)} · ${card.utilization}% used`
                                   : `Statement paid · ${card.utilization}% used`
                                 : "All paid off ✨"
-                              : a.institution ?? (a.currency !== base ? a.currency : " ")}
+                              : a.loan
+                                ? a.balance < 0
+                                  ? `Next payment ${relativeDays(nextPaymentDate(a.loan, today), today)} · ${Math.max(0, Math.round((1 + a.balance / a.loan.principal) * 100))}% paid off`
+                                  : "Paid off ✨"
+                                : a.fd
+                                  ? fdStatus(a.fd, today).matured
+                                    ? "Matured: tap to close or renew"
+                                    : `Matures ${formatDate(a.fd.maturityDate, { day: "numeric", month: "short", year: "numeric" })} · ${a.fd.annualRate}%`
+                                  : a.institution ?? (a.currency !== base ? a.currency : " ")}
                           </span>
                         </span>
                         <span className="text-right">
-                          <Money minor={a.type === "credit_card" ? -(card?.owed ?? 0) : a.balance} currency={a.currency} className="block font-medium" />
+                          <Money minor={a.type === "credit_card" ? -(card?.owed ?? 0) : a.type === "loan" ? Math.min(0, a.balance) : a.balance} currency={a.currency} className="block font-medium" />
                           {a.currency !== base && (
                             <Money minor={a.balanceBase} currency={base} className="block text-xs text-muted" tone="plain" />
                           )}
@@ -100,9 +116,52 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                     Card amounts show what you <Term id="card-debt">owe</Term>.
                   </p>
                 )}
+                {type === "fixed_deposit" && (
+                  <p className="mt-2 px-2 text-xs text-muted">
+                    Deposits show the amount you put in. Interest is added when they mature.
+                  </p>
+                )}
               </section>
             );
           })}
+
+          <section>
+            <SectionTitle
+              action={
+                <Link href="/people" className="text-sm text-muted hover:text-ink">
+                  {people.length ? "Open" : "Start"}
+                </Link>
+              }
+            >
+              <Term id="owes-you">People</Term>
+            </SectionTitle>
+            <Link href="/people" className="flex items-center gap-3 rounded-xl2 bg-surface px-5 py-4 shadow-soft transition-colors hover:bg-surface-2">
+              <span className="text-xl" aria-hidden>
+                🤝
+              </span>
+              <span className="min-w-0 flex-1 text-sm">
+                {people.length === 0 ? (
+                  <span className="text-muted">Keep track of money you lend to and borrow from friends and family.</span>
+                ) : owedToYou === 0 && youOwe === 0 ? (
+                  <span className="text-muted">You&apos;re all square with everyone. ✨</span>
+                ) : (
+                  <span>
+                    {owedToYou > 0 && (
+                      <>
+                        Owed to you <strong className="text-positive">{formatMoney(owedToYou, base)}</strong>
+                      </>
+                    )}
+                    {owedToYou > 0 && youOwe > 0 && <span className="text-muted"> · </span>}
+                    {youOwe > 0 && (
+                      <>
+                        You owe <strong>{formatMoney(youOwe, base)}</strong>
+                      </>
+                    )}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </section>
 
           {archived.length > 0 && (
             <section>

@@ -111,7 +111,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         </EmptyState>
       ) : (
         <Card className="p-2">
-          <TransactionList items={items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, today: ctx.today }} />
+          <TransactionList items={items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, people: ctx.peopleById, today: ctx.today }} />
           {hasMore && (
             <div className="p-3 text-center">
               <Link href={`/transactions?${nextParams}`} scroll={false} className="text-sm text-accent hover:underline">

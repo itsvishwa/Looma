@@ -11,6 +11,12 @@ import { formatMoney } from "@/lib/money";
 import { ACCOUNT_TYPE_LABEL } from "@/lib/domain/types";
 import { Card, Dot, EmptyState, LinkButton, Money, Notice, Progress, SectionTitle, cn } from "@/components/ui";
 import type { Statement } from "@/lib/domain/statement";
+import { amortization, nextPaymentDate, remainingInterest } from "@/lib/domain/loan";
+import { fdStatus } from "@/lib/domain/fd";
+import { loanInterestPaid } from "@/lib/server/transactions";
+import { PrepayCalculator } from "./loan-widgets";
+import { MaturedActions } from "./fd-widgets";
+import type { AccountWithBalance } from "@/lib/domain/types";
 import { Term } from "@/components/term";
 import { TransactionList } from "@/components/transaction-list";
 import { ReconcileForm } from "@/components/reconcile-form";
@@ -23,10 +29,13 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   if (!account) notFound();
 
   const pageNum = Math.max(1, Number(page) || 1);
-  const [{ items, hasMore }, statements] = await Promise.all([
+  const [{ items, hasMore }, statements, interestPaid] = await Promise.all([
     listTransactions({ accountId: id }, { limit: 50 * pageNum }),
     cardStatements(account, ctx.today),
+    account.type === "loan" ? loanInterestPaid(id) : Promise.resolve(0),
   ]);
+  const isLoan = account.type === "loan";
+  const owed = Math.max(0, -account.balance);
   const card = account.card ? summarizeCard(account.balance, account.card, ctx.today) : null;
   const base = ctx.settings.baseCurrency;
   const reconcile = reconcileAction.bind(null, id);
@@ -52,14 +61,14 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{account.name}</h1>
         <div className="mt-4">
           <p className="text-sm text-muted">
-            {card ? <Term id="balance">You owe</Term> : <Term id="balance" />}
+            {card || isLoan ? <Term id={isLoan ? "outstanding" : "balance"}>You owe</Term> : <Term id="balance" />}
           </p>
           <p className="text-4xl font-semibold tracking-tight">
-            <Money minor={card ? card.owed : account.balance} currency={account.currency} tone="plain" />
+            <Money minor={card ? card.owed : isLoan ? owed : account.balance} currency={account.currency} tone="plain" />
           </p>
           {account.currency !== base && (
             <p className="mt-1 text-sm text-muted">
-              ≈ <Money minor={card ? -account.balanceBase : account.balanceBase} currency={base} tone="plain" /> in {base}
+              ≈ <Money minor={card || isLoan ? -account.balanceBase : account.balanceBase} currency={base} tone="plain" /> in {base}
             </p>
           )}
           {card && account.balance > 0 && (
@@ -114,6 +123,15 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         </Card>
       )}
 
+      {account.loan && <LoanPanel account={account} interestPaid={interestPaid} today={ctx.today} payFrom={account.loan.payFromAccountId} />}
+      {account.fd && (
+        <FdPanel
+          account={account}
+          today={ctx.today}
+          payoutOptions={ctx.accounts.filter((a) => (a.type === "bank" || a.type === "cash") && a.id !== id).map((a) => ({ id: a.id, name: a.name }))}
+        />
+      )}
+
       {statements && statements.history.some((h) => h.balance > 0) && (
         <section className="mb-6">
           <SectionTitle>Past statements</SectionTitle>
@@ -137,7 +155,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
       )}
 
       <div className="mb-8">
-        <ReconcileForm action={reconcile} isCard={Boolean(card)} />
+        <ReconcileForm action={reconcile} isCard={Boolean(card) || isLoan} />
       </div>
 
       <SectionTitle
@@ -156,7 +174,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         </EmptyState>
       ) : (
         <Card className="p-2">
-          <TransactionList items={items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, today: ctx.today, perspective: id }} />
+          <TransactionList items={items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, people: ctx.peopleById, today: ctx.today, perspective: id }} />
           {hasMore && (
             <div className="p-3 text-center">
               <Link href={`/accounts/${id}?page=${pageNum + 1}`} scroll={false} className="text-sm text-accent hover:underline">
@@ -239,5 +257,148 @@ function StatementPanel({ s, currency, today }: { s: Statement; currency: string
       )}
       {late && <p className="text-xs text-negative">If you paid it from an account Looma doesn&apos;t track, record the payment so this clears.</p>}
     </div>
+  );
+}
+
+function LoanPanel({ account, interestPaid, today, payFrom }: { account: AccountWithBalance; interestPaid: number; today: string; payFrom?: string }) {
+  const loan = account.loan!;
+  const cur = account.currency;
+  const outstanding = Math.max(0, -account.balance);
+  if (outstanding === 0) {
+    return (
+      <Card className="mb-6 text-center">
+        <p className="text-lg font-semibold">Paid off 🎉</p>
+        <p className="mt-1 text-sm text-muted">You paid {formatMoney(interestPaid, cur)} in interest along the way. Archive it from Edit when you&apos;re ready.</p>
+      </Card>
+    );
+  }
+  const next = nextPaymentDate(loan, today);
+  const rows = amortization(outstanding, loan, loan.emi, next);
+  const paidOff = Math.max(0, Math.min(100, Math.round((1 - outstanding / loan.principal) * 100)));
+  const stuck = rows.length > 0 && rows.at(-1)!.balance > 0;
+  return (
+    <>
+      <Card className="mb-6 flex flex-col gap-5">
+        <div>
+          <div className="mb-2 flex items-baseline justify-between text-sm">
+            <span>
+              Paid off <span className="text-muted">of {formatMoney(loan.principal, cur)} borrowed</span>
+            </span>
+            <span className="font-medium">{paidOff}%</span>
+          </div>
+          <Progress value={paidOff} tone="calm" />
+        </div>
+        <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+          <Stat label={<Term id="emi">Monthly payment</Term>} value={formatMoney(loan.emi, cur)} />
+          <Stat label="Next payment" value={formatDate(next)} sub={relativeDays(next, today)} />
+          <Stat
+            label="Paid off by"
+            value={rows.length && !stuck ? formatDate(rows.at(-1)!.date, { month: "short", year: "numeric" }) : "—"}
+            sub={rows.length && !stuck ? `${rows.length} payments left` : undefined}
+          />
+          <Stat label={<Term id="interest">Interest rate</Term>} value={`${loan.annualRate}%`} sub={loan.rateType === "flat" ? "flat" : "reducing"} />
+        </div>
+        <div className="grid grid-cols-2 gap-4 rounded-2xl bg-surface-2 p-4 text-sm">
+          <Stat label="Interest paid so far" value={formatMoney(interestPaid, cur)} sub="as logged in Looma" />
+          <Stat label="Interest still to pay" value={formatMoney(remainingInterest(outstanding, loan, loan.emi, next), cur)} sub="if you keep paying the same" />
+        </div>
+        {stuck && (
+          <Notice tone="warn">The monthly payment barely covers the interest, so at this rate the loan wouldn&apos;t end. Check the payment amount in Edit.</Notice>
+        )}
+        <LinkButton href={`/add?kind=transfer&to=${account.id}${payFrom ? `&account=${payFrom}` : ""}`} variant="soft" className="self-start">
+          Record a payment
+        </LinkButton>
+        <p className="-mt-3 text-xs text-muted">Looma splits each payment: the interest counts as an expense, the rest pays the loan down.</p>
+      </Card>
+
+      <section className="mb-6">
+        <SectionTitle>
+          <Term id="prepayment">Pay it off sooner</Term>
+        </SectionTitle>
+        <Card>
+          <PrepayCalculator outstanding={outstanding} loan={loan} nextDate={next} currency={cur} />
+        </Card>
+      </section>
+
+      <section className="mb-6">
+        <SectionTitle>
+          <Term id="amortization">Payment plan</Term>
+        </SectionTitle>
+        <Card className="p-2">
+          <details>
+            <summary className="cursor-pointer rounded-2xl px-3 py-3 text-sm hover:bg-surface-2">
+              See all {rows.length} remaining payments
+            </summary>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm tabular-nums">
+                <thead className="text-left text-xs text-muted">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Date</th>
+                    <th className="px-3 py-2 text-right font-medium">Payment</th>
+                    <th className="px-3 py-2 text-right font-medium">Interest</th>
+                    <th className="px-3 py-2 text-right font-medium">Pays down</th>
+                    <th className="px-3 py-2 text-right font-medium">Left after</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {rows.map((r) => (
+                    <tr key={r.n}>
+                      <td className="whitespace-nowrap px-3 py-2">{formatDate(r.date, { month: "short", year: "numeric" })}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(r.payment, cur)}</td>
+                      <td className="px-3 py-2 text-right text-muted">{formatMoney(r.interest, cur)}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(r.principal, cur)}</td>
+                      <td className="px-3 py-2 text-right text-muted">{formatMoney(r.balance, cur)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </Card>
+      </section>
+    </>
+  );
+}
+
+function FdPanel({ account, today, payoutOptions }: { account: AccountWithBalance; today: string; payoutOptions: Array<{ id: string; name: string }> }) {
+  const fd = account.fd!;
+  const cur = account.currency;
+  const s = fdStatus(fd, today);
+  return (
+    <Card className="mb-6 flex flex-col gap-5">
+      <div>
+        <div className="mb-2 flex items-baseline justify-between text-sm">
+          <span>
+            {formatDate(fd.startDate, { day: "numeric", month: "short", year: "numeric" })} → {formatDate(fd.maturityDate, { day: "numeric", month: "short", year: "numeric" })}
+          </span>
+          <span className="text-muted">{s.matured ? "Matured" : `${s.daysLeft} days left`}</span>
+        </div>
+        <Progress value={s.progress} tone="calm" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <Stat label={<Term id="accrued-interest">Interest so far</Term>} value={formatMoney(s.accrued, cur)} />
+        <Stat label="Worth today" value={formatMoney(s.valueToday, cur)} />
+        <Stat label={<Term id="maturity">At maturity</Term>} value={formatMoney(s.maturityValue, cur)} />
+        <Stat
+          label={<Term id="compounding">Rate</Term>}
+          value={`${fd.annualRate}%`}
+          sub={fd.compounding === "maturity" ? "paid at the end" : `added ${fd.compounding}`}
+        />
+      </div>
+      {s.matured ? (
+        <>
+          <Notice>
+            It matured on {formatDate(fd.maturityDate, { day: "numeric", month: "long" })}
+            {fd.autoRenew ? " and is set to renew automatically. If the bank renewed it, choose Renew." : ". What happened to the money?"}
+          </Notice>
+          <MaturedActions id={account.id} payoutAccountId={fd.payoutAccountId} accounts={payoutOptions} rate={fd.annualRate} />
+        </>
+      ) : (
+        <p className="text-xs text-muted">
+          Interest is shown as it builds up, and added to the balance when the deposit matures.
+          {fd.autoRenew ? " It renews automatically." : ""}
+        </p>
+      )}
+    </Card>
   );
 }

@@ -71,7 +71,7 @@ export default async function EditRecurringPage({ params }: PageProps<"/plan/rec
         <section className="mt-8">
           <SectionTitle>Added so far</SectionTitle>
           <Card className="p-2">
-            <TransactionList items={posted} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, today: ctx.today }} />
+            <TransactionList items={posted} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, people: ctx.peopleById, today: ctx.today }} />
           </Card>
         </section>
       )}

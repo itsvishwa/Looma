@@ -22,6 +22,8 @@ async function init(client: MongoClient, dbName?: string): Promise<Db> {
     db.collection("transactions").createIndex({ importBatchId: 1 }, { sparse: true }),
     db.collection("recurring").createIndex({ nextDate: 1 }),
     db.collection("budgets").createIndex({ categoryId: 1 }, { unique: true }),
+    db.collection("transactions").createIndex({ personId: 1, date: -1 }, { sparse: true }),
+    db.collection("transactions").createIndex({ loanId: 1 }, { sparse: true }),
   ]);
   return db;
 }

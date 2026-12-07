@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2 } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
 import { deleteBudgetAction, saveBudgetAction } from "@/app/actions/plan";
 import { resolveOccurrenceAction } from "@/app/actions/recurring";
+import { addToGoalAction } from "@/app/actions/goals";
 import type { Category } from "@/lib/domain/types";
 import { friendlyDate } from "@/lib/domain/dates";
 import { formatMoney, toDecimalString } from "@/lib/money";
@@ -220,5 +221,35 @@ export function BudgetRowView({
         )}
       </p>
     </div>
+  );
+}
+
+// ——— Goals ———
+
+export function GoalAddMoney({ id, baseCurrency }: { id: string; baseCurrency: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(addToGoalAction.bind(null, id), {});
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="h-8 rounded-full bg-surface-2 px-3 text-sm hover:bg-line">
+        + Add money
+      </button>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <div className="relative">
+        <Input name="amount" inputMode="decimal" autoFocus placeholder="0.00" aria-label="Amount" className="h-9 w-32 bg-surface pr-12 text-sm" />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{baseCurrency}</span>
+      </div>
+      <button disabled={pending} name="intent" value="add" className="h-9 rounded-full bg-accent px-3 text-sm font-medium text-accent-ink">
+        Add
+      </button>
+      <button disabled={pending} name="intent" value="remove" className="h-9 rounded-full px-2 text-sm text-muted hover:text-ink">
+        Take out
+      </button>
+      {state.error && <span className="text-sm text-negative">{state.error}</span>}
+      {state.ok && <span className="text-sm text-positive">{state.message}</span>}
+    </form>
   );
 }

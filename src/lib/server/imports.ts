@@ -84,8 +84,15 @@ export async function undoBatch(id: string): Promise<number> {
 export async function exportAutomation() {
   const db = await getDb();
   const strip = <T extends { _id: ObjectId }>(docs: T[]) => docs.map(({ _id, ...rest }) => ({ id: _id.toHexString(), ...rest }));
-  const [recurring, rules, budgets, tpl] = await Promise.all(
-    ["recurring", "rules", "budgets", "importTemplates"].map((n) => db.collection(n).find().toArray()),
+  const [recurring, rules, budgets, tpl, people, goals] = await Promise.all(
+    ["recurring", "rules", "budgets", "importTemplates", "people", "goals"].map((n) => db.collection(n).find().toArray()),
   );
-  return { recurring: strip(recurring), rules: strip(rules), budgets: strip(budgets), importTemplates: strip(tpl) };
+  return {
+    recurring: strip(recurring),
+    rules: strip(rules),
+    budgets: strip(budgets),
+    importTemplates: strip(tpl),
+    people: strip(people),
+    goals: strip(goals),
+  };
 }

@@ -6,6 +6,7 @@ import { listAccounts } from "@/lib/server/accounts";
 import { listCategories } from "@/lib/server/categories";
 import { exportAllTransactions } from "@/lib/server/transactions";
 import { exportAutomation } from "@/lib/server/imports";
+import { listPeople } from "@/lib/server/people";
 import { toDecimalString } from "@/lib/money";
 
 function csvCell(v: unknown): string {
@@ -32,13 +33,14 @@ export async function GET(request: NextRequest) {
   if (request.nextUrl.searchParams.get("format") === "csv") {
     const acc = Object.fromEntries(accounts.map((a) => [a.id, a.name]));
     const cat = Object.fromEntries(categories.map((c) => [c.id, c.name]));
-    const header = ["date", "type", "account", "amount", "currency", "to_account", "to_amount", "to_currency", "category", "payee", "note", "amount_in_base", "base_currency"];
+    const person = Object.fromEntries((await listPeople({ includeArchived: true })).map((p) => [p.id, p.name]));
+    const header = ["date", "type", "account", "amount", "currency", "to_account", "to_amount", "to_currency", "category", "payee", "note", "amount_in_base", "base_currency", "person"];
     const rows = transactions.map((t) =>
       [
         t.date,
         t.kind,
         acc[t.accountId],
-        toDecimalString(t.kind === "expense" ? -t.amount : t.amount, t.currency),
+        toDecimalString(t.kind === "expense" || t.kind === "lend" ? -t.amount : t.amount, t.currency),
         t.currency,
         t.toAccountId ? acc[t.toAccountId] : "",
         t.toAmount !== undefined && t.toCurrency ? toDecimalString(t.toAmount, t.toCurrency) : "",
@@ -46,8 +48,9 @@ export async function GET(request: NextRequest) {
         t.categoryId ? cat[t.categoryId] : "",
         t.payee,
         t.note,
-        toDecimalString(t.kind === "expense" ? -t.baseAmount : t.baseAmount, t.baseCurrency),
+        toDecimalString(t.kind === "expense" || t.kind === "lend" ? -t.baseAmount : t.baseAmount, t.baseCurrency),
         t.baseCurrency,
+        t.personId ? person[t.personId] : "",
       ]
         .map(csvCell)
         .join(","),
@@ -63,7 +66,7 @@ export async function GET(request: NextRequest) {
 
   const backup = {
     app: "looma",
-    format: 2,
+    format: 3,
     exportedAt: new Date().toISOString(),
     settings: publicSettings(owner),
     note: "Amounts are integer minor units (e.g. cents) of the given currency.",

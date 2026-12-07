@@ -128,7 +128,6 @@ export const GLOSSARY = {
     term: "Payee",
     short: "Who you paid, or who paid you: a shop, a person or a company.",
   },
-  // ——— Coming in later phases ———
   emi: {
     term: "EMI (monthly instalment)",
     short: "The fixed amount you pay every month on a loan. Part of it pays the loan down and part of it is interest.",
@@ -168,6 +167,46 @@ export const GLOSSARY = {
   recurring: {
     term: "Recurring",
     short: "Something that repeats on a schedule, such as salary, rent or a subscription.",
+  },
+  "reducing-balance": {
+    term: "Reducing balance vs flat rate",
+    short: "Reducing balance: interest is charged only on what you still owe, so it shrinks every month. Flat rate: interest is charged on the full original amount the whole time.",
+    example: "At 12% on 1,000,000, the first month's interest is 10,000 either way. Halfway through, reducing balance charges about 5,000 a month, but flat rate still charges 10,000.",
+    tip: "A flat rate sounds lower than a reducing rate but often costs more. Compare the total interest.",
+  },
+  compounding: {
+    term: "Compounding",
+    short: "When interest is added to your deposit, so the next interest is earned on the interest too. The more often, the more you earn.",
+    example: "100,000 at 12% for a year earns 12,000 paid at the end, but 12,683 if interest is added every month.",
+  },
+  prepayment: {
+    term: "Prepayment",
+    short: "Paying extra towards a loan on top of the usual monthly payment. It cuts the interest you'd pay and can end the loan sooner.",
+  },
+  "outstanding": {
+    term: "Outstanding",
+    short: "How much of a loan you still have to pay back, not counting future interest.",
+  },
+  "owes-you": {
+    term: "Owes you / you owe",
+    short: "Money between you and another person. Lending isn't spending and borrowing isn't income: Looma keeps it separate until it's paid back.",
+  },
+  "settle-up": {
+    term: "Settle up",
+    short: "Paying back (or being paid back) whatever is left between you and someone, so you're even.",
+  },
+  goal: {
+    term: "Savings goal",
+    short: "An amount you want to save by a date. Looma shows how much to put aside each month to get there.",
+  },
+  forecast: {
+    term: "Cash-flow forecast",
+    short: "A look ahead at your bank and cash balances, using what Looma knows is coming: salary, bills, card dues, loan payments and deposits maturing.",
+    tip: "It's a guide, not a promise. Everyday spending isn't included, so leave some room.",
+  },
+  "net-worth-history": {
+    term: "Net worth over time",
+    short: "Your net worth at the end of each month. A slow, steady climb matters more than any single month.",
   },
 } satisfies Record<string, GlossaryEntry>;
 

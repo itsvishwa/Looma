@@ -4,7 +4,7 @@ import { getDb } from "./db";
 import { rateTable } from "./fx";
 import { convertMinor } from "@/lib/money";
 import { rateBetween } from "@/lib/domain/fx";
-import type { Account, AccountType, AccountWithBalance, CardDetails } from "@/lib/domain/types";
+import type { Account, AccountType, AccountWithBalance, CardDetails, FdDetails, LoanDetails } from "@/lib/domain/types";
 
 interface AccountDoc {
   _id: ObjectId;
@@ -18,6 +18,8 @@ interface AccountDoc {
   includeInNetWorth: boolean;
   archived: boolean;
   card?: CardDetails;
+  loan?: LoanDetails;
+  fd?: FdDetails;
   order: number;
   createdAt: Date;
 }
@@ -41,6 +43,8 @@ function toAccount(d: AccountDoc): Account {
     includeInNetWorth: d.includeInNetWorth,
     archived: d.archived,
     card: d.card,
+    ...(d.loan ? { loan: d.loan } : {}),
+    ...(d.fd ? { fd: d.fd } : {}),
     createdAt: d.createdAt.toISOString(),
   };
 }

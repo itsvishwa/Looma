@@ -8,8 +8,9 @@ import { createAccount, deleteAccount, getAccount, postingTotals, updateAccount,
 import { createTransaction } from "@/lib/server/transactions";
 import { UserError } from "@/lib/server/errors";
 import { isValidCurrency, parseAmount } from "@/lib/money";
-import { isIsoDate, todayIn } from "@/lib/domain/dates";
-import { ACCOUNT_TYPES, SOFT_COLORS } from "@/lib/domain/types";
+import { formatDate, isIsoDate, todayIn } from "@/lib/domain/dates";
+import { ACCOUNT_TYPES, SOFT_COLORS, isDebtAccount } from "@/lib/domain/types";
+import { emiFor, scheduledBalance } from "@/lib/domain/loan";
 import type { FormState } from "./auth";
 
 const day = z.coerce.number().int().min(1, "Pick a day from 1 to 31.").max(31, "Pick a day from 1 to 31.");
@@ -29,13 +30,41 @@ const accountSchema = z.object({
   apr: z.string().optional(),
   minPct: z.string().optional(),
   minFloor: z.string().optional(),
+  // Loans
+  loanPrincipal: z.string().optional(),
+  loanRate: z.string().optional(),
+  rateType: z.enum(["reducing", "flat"]).optional(),
+  tenure: z.string().optional(),
+  firstPayment: z.string().optional(),
+  emi: z.string().optional(),
+  payFrom: z.string().optional(),
+  // Fixed deposits
+  fdRate: z.string().optional(),
+  compounding: z.enum(["monthly", "quarterly", "yearly", "maturity"]).optional(),
+  maturityDate: z.string().optional(),
+  payout: z.string().optional(),
+  autoRenew: z.string().optional(),
+  fundedFrom: z.string().optional(),
 });
 
 function issuesToFields(issues: z.core.$ZodIssue[]): Record<string, string> {
   return Object.fromEntries(issues.map((i) => [String(i.path[0]), i.message]));
 }
 
-function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?: Record<string, string> } {
+function rate(v: string | undefined, key: string, fieldErrors: Record<string, string>, required = true): number | undefined {
+  if (!v?.trim()) {
+    if (required) fieldErrors[key] = "Enter the interest rate, e.g. 12.5.";
+    return undefined;
+  }
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 100) {
+    fieldErrors[key] = "Enter a percentage like 12.5.";
+    return undefined;
+  }
+  return n;
+}
+
+function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?: Record<string, string>; fundedFrom?: string } {
   const parsed = accountSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: issuesToFields(parsed.error.issues) };
   const v = parsed.data;
@@ -49,8 +78,8 @@ function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?:
     name: v.name,
     institution: v.institution || undefined,
     currency: v.currency,
-    // For cards, users type what they owe as a positive number; we store debt as negative.
-    openingBalance: v.type === "credit_card" ? -Math.abs(rawBalance ?? 0) : (rawBalance ?? 0),
+    // For cards and loans, users type what they owe as a positive number; we store debt as negative.
+    openingBalance: isDebtAccount(v.type) ? -Math.abs(rawBalance ?? 0) : (rawBalance ?? 0),
     openingDate: v.openingDate,
     color: v.color,
     includeInNetWorth: v.includeInNetWorth === "on",
@@ -91,8 +120,55 @@ function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?:
       };
     }
   }
+  if (v.type === "loan") {
+    const principal = v.loanPrincipal?.trim() ? parseAmount(v.loanPrincipal, v.currency) : null;
+    if (principal === null || principal <= 0) fieldErrors.loanPrincipal = "Enter how much you borrowed.";
+    const annualRate = rate(v.loanRate, "loanRate", fieldErrors);
+    const tenureMonths = Number(v.tenure);
+    if (!Number.isInteger(tenureMonths) || tenureMonths < 1 || tenureMonths > 600) fieldErrors.tenure = "Enter the number of months, e.g. 60.";
+    if (!v.firstPayment || !isIsoDate(v.firstPayment)) fieldErrors.firstPayment = "Choose the date of the first payment.";
+    let emi: number | null | undefined;
+    if (v.emi?.trim()) {
+      emi = parseAmount(v.emi, v.currency);
+      if (emi === null || emi <= 0) fieldErrors.emi = "Enter the monthly payment, or leave it empty to work it out.";
+    }
+    if (principal && annualRate !== undefined && !fieldErrors.tenure && !fieldErrors.firstPayment && !fieldErrors.emi) {
+      const rateType = v.rateType ?? "reducing";
+      const terms = { principal, annualRate, rateType, tenureMonths };
+      input.loan = {
+        ...terms,
+        firstPaymentDate: v.firstPayment!,
+        emi: emi ?? emiFor(terms),
+        ...(v.payFrom ? { payFromAccountId: v.payFrom } : {}),
+      };
+      if (!v.balance?.trim()) input.openingBalance = -scheduledBalance(input.loan, v.openingDate);
+    }
+  }
+
+  let fundedFrom: string | undefined;
+  if (v.type === "fixed_deposit") {
+    const annualRate = rate(v.fdRate, "fdRate", fieldErrors);
+    if (!v.maturityDate || !isIsoDate(v.maturityDate) || v.maturityDate <= v.openingDate) fieldErrors.maturityDate = "Choose a maturity date after the start date.";
+    if (!rawBalance || rawBalance <= 0) fieldErrors.balance = "Enter the amount you deposited.";
+    if (annualRate !== undefined && !fieldErrors.maturityDate && rawBalance && rawBalance > 0) {
+      input.fd = {
+        principal: rawBalance,
+        annualRate,
+        compounding: v.compounding ?? "maturity",
+        startDate: v.openingDate,
+        maturityDate: v.maturityDate!,
+        autoRenew: v.autoRenew === "on",
+        ...(v.payout ? { payoutAccountId: v.payout } : {}),
+      };
+      // "Paid from my bank": the deposit starts at zero and a transfer moves the money in.
+      if (v.fundedFrom) {
+        fundedFrom = v.fundedFrom;
+        input.openingBalance = 0;
+      }
+    }
+  }
   if (Object.keys(fieldErrors).length) return { fieldErrors };
-  return { input };
+  return { input, fundedFrom };
 }
 
 function refreshAll() {
@@ -100,10 +176,32 @@ function refreshAll() {
 }
 
 export async function createAccountAction(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireOwner();
-  const { input, fieldErrors } = parseAccountForm(form);
+  const settings = await requireOwner();
+  const { input, fieldErrors, fundedFrom } = parseAccountForm(form);
   if (!input) return { fieldErrors };
+  const source = fundedFrom ? await getAccount(fundedFrom) : null;
+  if (fundedFrom && !source) return { fieldErrors: { fundedFrom: "Choose the account the money came from." } };
+  // The source's starting balance in Looma already reflects money that left it before that date.
+  if (source && input.fd && input.fd.startDate < source.openingDate) {
+    return {
+      fieldErrors: {
+        fundedFrom: `${source.name}'s balance in Looma starts on ${formatDate(source.openingDate, { day: "numeric", month: "short", year: "numeric" })}, after this deposit began, so the money had already left it. Choose "It's already accounted for".`,
+      },
+    };
+  }
   const id = await createAccount(input);
+  if (source && input.fd) {
+    try {
+      await createTransaction(
+        { kind: "transfer", accountId: source.id, toAccountId: id, amount: input.fd.principal, date: input.fd.startDate, payee: `Opened ${input.name}` },
+        settings,
+      );
+    } catch (e) {
+      // Keep the deposit, with the money in it, even if the transfer couldn't be made.
+      await updateAccount(id, { openingBalance: input.fd.principal });
+      console.error("FD funding transfer failed", e);
+    }
+  }
   refreshAll();
   redirect(form.get("welcome") ? `/accounts?added=${id}` : `/accounts/${id}`);
 }
@@ -120,9 +218,12 @@ export async function updateAccountAction(id: string, _prev: FormState, form: Fo
       return { fieldErrors: { currency: "This account already has transactions, so its currency can't change." } };
     }
   }
-  if (input.type !== existing.type && (existing.type === "credit_card" || input.type === "credit_card")) {
-    return { fieldErrors: { type: "You can't turn a card into a bank account (or the other way round). Create a new account instead." } };
+  const simple = (t: string) => t === "bank" || t === "cash";
+  if (input.type !== existing.type && !(simple(input.type) && simple(existing.type))) {
+    return { fieldErrors: { type: "This kind of account can't be changed into another kind. Create a new account instead." } };
   }
+  // Editing a deposit's details doesn't move money in again.
+  if (input.fd && existing.fd) input.openingBalance = existing.openingBalance;
   await updateAccount(id, input);
   refreshAll();
   redirect(`/accounts/${id}`);
@@ -150,7 +251,7 @@ export async function reconcileAction(id: string, _prev: FormState, form: FormDa
   if (!account) return { error: "This account no longer exists." };
   let actual = parseAmount(String(form.get("actual") ?? ""), account.currency);
   if (actual === null) return { fieldErrors: { actual: "Enter the balance your bank shows." } };
-  if (account.type === "credit_card") actual = -Math.abs(actual);
+  if (isDebtAccount(account.type)) actual = -Math.abs(actual);
   const totals = await postingTotals();
   const current = account.openingBalance + (totals[id] ?? 0);
   const diff = actual - current;

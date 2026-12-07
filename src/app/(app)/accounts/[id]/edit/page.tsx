@@ -34,6 +34,7 @@ export default async function EditAccountPage({ params }: PageProps<"/accounts/[
         today={ctx.today}
         initial={account}
         currencyLocked={hasTx}
+        otherAccounts={ctx.accounts.filter((a) => a.id !== id).map((a) => ({ id: a.id, name: a.name, currency: a.currency, type: a.type }))}
       />
       <Card className="mt-8 flex flex-col gap-3">
         <p className="font-medium">{account.archived ? "Bring it back" : "Not using this account anymore?"}</p>

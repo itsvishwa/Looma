@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/domain/dates";
 import { Card, Button } from "@/components/ui";
 import { Term } from "@/components/term";
 import { DeleteTxButton } from "./delete-button";
+import { ROLE_LABEL } from "@/lib/domain/people";
 
 export const metadata = { title: "Transaction" };
 
@@ -48,6 +49,39 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           <form action={remove}>
             <Button variant="danger" type="submit">Delete</Button>
           </form>
+        </Card>
+      </div>
+    );
+  }
+
+  if (tx.kind === "lend" || tx.kind === "borrow") {
+    const acc = ctx.accountsById[tx.accountId];
+    const who = (tx.personId && ctx.peopleById[tx.personId]) || "someone";
+    return (
+      <div className="fade-in mx-auto max-w-lg">
+        <Link href="/transactions" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
+          <ChevronLeft size={16} /> Activity
+        </Link>
+        <Card className="flex flex-col gap-3">
+          <h1 className="text-lg font-semibold">{tx.personRole ? ROLE_LABEL[tx.personRole].title(who) : who}</h1>
+          <p className="text-muted">
+            {formatDate(tx.date, { day: "numeric", month: "long", year: "numeric" })} · {acc?.name}
+            {tx.note ? ` · ${tx.note}` : ""}
+          </p>
+          <p className="text-3xl font-semibold">{formatMoney(tx.kind === "lend" ? -tx.amount : tx.amount, tx.currency, { signed: true })}</p>
+          <p className="text-sm text-muted">
+            <Term id="owes-you">Money between you and {who}</Term>. It isn&apos;t counted as spending or income.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {tx.personId && (
+              <Link href={`/people/${tx.personId}`} className="inline-flex h-11 items-center rounded-full bg-surface-2 px-5 text-sm hover:bg-line">
+                See {who}
+              </Link>
+            )}
+            <form action={remove}>
+              <Button variant="danger" type="submit">Delete</Button>
+            </form>
+          </div>
         </Card>
       </div>
     );

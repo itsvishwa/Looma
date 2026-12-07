@@ -21,7 +21,10 @@ export function postingsFor(tx: PostingInput): Posting[] {
     case "expense":
       return [{ accountId: tx.accountId, amount: -Math.abs(tx.amount) }];
     case "income":
+    case "borrow":
       return [{ accountId: tx.accountId, amount: Math.abs(tx.amount) }];
+    case "lend":
+      return [{ accountId: tx.accountId, amount: -Math.abs(tx.amount) }];
     case "adjustment":
       return [{ accountId: tx.accountId, amount: tx.amount }];
     case "transfer": {

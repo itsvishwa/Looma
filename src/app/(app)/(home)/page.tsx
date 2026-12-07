@@ -9,6 +9,10 @@ import { budgetOverview } from "@/lib/server/budgets";
 import { datesUntil } from "@/lib/domain/recurring";
 import { recurringLabel } from "@/lib/recurring-label";
 import { ConfirmOccurrence } from "@/components/plan-widgets";
+import { Sparkline } from "@/components/line-chart";
+import { netWorthSeries } from "@/lib/server/networth";
+import { nextPaymentDate } from "@/lib/domain/loan";
+import { fdStatus } from "@/lib/domain/fd";
 import { addDays, addMonths, daysBetween, formatDate, monthEnd, monthStart, parts, relativeDays } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/money";
 import { Card, EmptyState, LinkButton, Money, Notice, SectionTitle, cn } from "@/components/ui";
@@ -51,7 +55,7 @@ export default async function Dashboard() {
   const lastSameDay = [addDays(lastStart, dayOfMonth - 1), monthEnd(lastStart)].sort()[0];
 
   const horizon = addDays(today, 30);
-  const [snap, thisMonth, lastMonth, spend, recent, cards, repeating, waiting, budgets] = await Promise.all([
+  const [snap, thisMonth, lastMonth, spend, recent, cards, repeating, waiting, budgets, history] = await Promise.all([
     Promise.resolve(snapshot(accounts)),
     incomeExpense(thisStart, monthEnd(today)),
     incomeExpense(lastStart, lastSameDay),
@@ -61,7 +65,10 @@ export default async function Dashboard() {
     listRecurring(),
     waitingForConfirmation(today),
     budgetOverview(today.slice(0, 7)),
+    netWorthSeries(ctx, 6),
   ]);
+  const lastMonthEnd = history.length >= 2 ? history.at(-2)!.netWorth : null;
+  const worthDelta = lastMonthEnd === null ? null : snap.netWorth - lastMonthEnd;
 
   // Coming up in the next 30 days: card statement dues (and anything overdue), plus repeating items.
   type Upcoming = { key: string; date: string; href: string; icon: React.ReactNode; urgent: boolean; title: string; sub: string; minor: number; currency: string; income?: boolean };
@@ -102,6 +109,41 @@ export default async function Dashboard() {
       });
     }
   }
+  // Loan payments (unless a repeating item already covers them) and deposits maturing.
+  const coveredByRepeat = new Set(repeating.filter((r) => !r.paused && r.kind === "transfer").map((r) => r.toAccountId));
+  for (const a of accounts) {
+    if (a.loan && a.balance < 0 && !coveredByRepeat.has(a.id)) {
+      const date = nextPaymentDate(a.loan, today);
+      if (date <= horizon) {
+        upcoming.push({
+          key: `loan-${a.id}`,
+          date,
+          href: `/accounts/${a.id}`,
+          icon: <span className="text-lg">🏠</span>,
+          urgent: daysBetween(today, date) <= 3,
+          title: `${a.name} payment`,
+          sub: date === today ? "Due today" : `Due ${relativeDays(date, today)}`,
+          minor: a.loan.emi,
+          currency: a.currency,
+        });
+      }
+    }
+    if (a.fd && a.fd.maturityDate <= horizon) {
+      const s = fdStatus(a.fd, today);
+      upcoming.push({
+        key: `fd-${a.id}`,
+        date: a.fd.maturityDate < today ? today : a.fd.maturityDate,
+        href: `/accounts/${a.id}`,
+        icon: <span className="text-lg">🌱</span>,
+        urgent: false,
+        title: a.name,
+        sub: s.matured ? "Matured: choose what to do" : `Matures ${relativeDays(a.fd.maturityDate, today)}`,
+        minor: a.balance + (s.maturityValue - a.fd.principal),
+        currency: a.currency,
+        income: true,
+      });
+    }
+  }
   upcoming.sort((x, y) => x.date.localeCompare(y.date));
   const shownUpcoming = upcoming.slice(0, 8);
   const budgetNudges = budgets.rows.filter((r) => r.status.level !== "calm");
@@ -137,6 +179,11 @@ export default async function Dashboard() {
         <p className="mt-1 text-4xl font-semibold tracking-tight">
           <Money minor={snap.netWorth} currency={base} tone="plain" />
         </p>
+        {worthDelta !== null && worthDelta !== 0 && (
+          <p className={cn("mt-1 text-sm", worthDelta > 0 ? "text-positive" : "text-muted")}>
+            {worthDelta > 0 ? "↑" : "↓"} {formatMoney(Math.abs(worthDelta), base)} since the end of last month
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
           <span>
             <Term id="assets">You own</Term> <span className="text-ink">{formatMoney(snap.assets, base)}</span>
@@ -144,6 +191,10 @@ export default async function Dashboard() {
           <span>
             <Term id="liabilities">You owe</Term> <span className="text-ink">{formatMoney(snap.liabilities, base)}</span>
           </span>
+          <Link href="/net-worth" className="ml-auto flex items-center gap-2 hover:text-ink" aria-label="Net worth over time">
+            <Sparkline values={history.map((h) => h.netWorth)} className="h-6 w-24" />
+            <ChevronRight size={15} />
+          </Link>
         </div>
       </Card>
 
@@ -188,7 +239,15 @@ export default async function Dashboard() {
 
       {/* Upcoming */}
       <section>
-        <SectionTitle>Coming up</SectionTitle>
+        <SectionTitle
+          action={
+            <Link href="/plan/forecast" className="text-sm text-muted hover:text-ink">
+              Forecast
+            </Link>
+          }
+        >
+          Coming up
+        </SectionTitle>
         {upcoming.length === 0 ? (
           <p className="px-1 text-sm text-muted">Nothing due in the next 30 days. Enjoy the quiet. 🍃</p>
         ) : (
@@ -315,7 +374,7 @@ export default async function Dashboard() {
           </EmptyState>
         ) : (
           <Card className="p-2">
-            <TransactionList items={recent.items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, today }} />
+            <TransactionList items={recent.items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, people: ctx.peopleById, today }} />
           </Card>
         )}
       </section>

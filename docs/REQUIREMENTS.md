@@ -143,7 +143,8 @@ Common fields: name, type, currency, opening balance, opening date, color/icon, 
 |---|---|
 | **1 — Core (usable daily)** | Setup wizard, auth, accounts (bank/cash/card), quick-add, transfers, transactions list, categories, multi-currency + FX, dashboard v1, export, PWA |
 | **2 — Automation** | Recurring, rules, CSV/Excel import + templates, budgets, card statement cycle and dues |
-| **3 — Full picture** | Loans + amortization, FDs, people, goals, cash-flow forecast, net-worth history, PDF import (parsers + opt-in AI), push reminders |
+| **3 — Full picture** | Loans + amortization, FDs, people (lent/borrowed), goals, cash-flow forecast, net-worth history |
+| **4 — Inbox** | PDF statement import (parsers + opt-in AI), push reminders |
 | **Later** | Split transactions, tags, attachments (receipt photos), offline quick-add queue, investments |
 
 ## 8. Decisions log
@@ -163,9 +164,19 @@ Common fields: name, type, currency, opening balance, opening date, color/icon, 
   - If an automatic item can't be posted (e.g. its account was deleted), it pauses with a visible reason rather than silently dropping the occurrence.
   - Monthly schedules keep the chosen day; short months use their last day (31st → 28/29/30, then back to 31st).
   - **Rules** match the payee/description (contains, starts with, exact, or a regular expression), optionally limited by type and amount range. The first matching rule in your order sets the category; any rule may rename the payee. Transfers are never touched. Rules apply on import, as a suggestion in quick-add, and on demand to past uncategorised entries.
-  - **Import** runs in the browser: CSV is parsed by Looma itself (so day-first dates like 03/12 aren't misread as US dates); Excel (.xlsx/.xls) is read with SheetJS, loaded only on the import screen. PDF import stays in Phase 3.
+  - **Import** runs in the browser: CSV is parsed by Looma itself (so day-first dates like 03/12 aren't misread as US dates); Excel (.xlsx/.xls) is read with SheetJS, loaded only on the import screen. PDF import moved to Phase 4.
   - Import templates are recognised by the file's header row. Each imported row gets a fingerprint (account, date, amount, description, plus an occurrence number so two identical coffees on one day both count), so re-importing the same file adds nothing. Rows that match a hand-entered transaction (same amount within ±3 days) are shown unticked as "possible duplicates".
   - Card statements: positive amounts that look like a payment ("PAYMENT RECEIVED") become a transfer from your bank account. Every import is a batch that can be undone in one step.
   - **Budgets** are monthly, one per expense category, in the base currency. Levels: calm, "getting close" at 80%, over at 100%. Rollover (optional) carries both leftovers and overspending, looking back at most 12 months.
   - **Card statement cycle**: a statement's balance is what was owed on the statement day; payments after it (up to the due date) count towards it. Status: paid, due, overdue, or partly paid late. An optional minimum-payment rule (% of the balance with a floor) shows the minimum due. Statements from before tracking started are only judged if their due date came after it.
   - The JSON backup now also includes repeating items, rules, budgets and import templates (backup `format: 2`).
+- Phase 3 built and released as **v3.0.0** (2026-12-07). PDF import and reminders moved to a new Phase 4. Decisions:
+  - **Loans** are accounts with a negative balance (what you owe). A payment into a loan is split: interest for the month (on the outstanding balance for reducing-rate loans, on the original principal for flat-rate loans) is an expense on the paying account, linked to the loan; the rest is a transfer that lowers the balance. This applies to quick add and repeating items. Payments across currencies, or into a loan without details, stay plain transfers.
+  - Amortization is projected from today's outstanding balance and the monthly payment, so the payoff date and remaining interest follow what you actually paid. The prepayment calculator keeps the same monthly payment and shortens the term.
+  - **Fixed deposits**: the account balance is the principal (book value); interest accrues day by day for display only. Compounding by period, simple interest for any part period. On maturity the interest is posted as income on the maturity date, then the deposit is either closed (whole amount transferred to the chosen account, the FD archived) or renewed (new principal = principal + interest, same term). Both steps claim the FD atomically, so a double tap does nothing.
+  - An FD can be funded from another account as a transfer, but only if its start date is on or after that account's opening date; otherwise the money is already outside that opening balance and would be counted twice.
+  - **Lent and borrowed** are their own transaction kinds (`lend`, `borrow`), with a role (lent, paid for them, repaid them, borrowed, got back). They move account balances but are never spending or income. A person's balance is the sum in the base currency; positive means they owe you. People with history are archived rather than deleted.
+  - **Goals** track progress either from linked accounts (their combined balance in the base currency) or from an amount added by hand. With a target date, the monthly figure is what's left divided by the months left.
+  - **Cash-flow forecast** covers bank and cash accounts only, and uses known future events: repeating items, card statement dues (and unbilled spending on the next due date), loan payments and FD maturities. A card bill or loan payment that a repeating transfer already covers is not counted twice. Everyday spending is not guessed.
+  - **Net-worth history** is rebuilt from postings: each account's balance at each month end, converted at that month end's stored rates. An account counts only from its opening date. Nothing is snapshotted, so editing a past entry updates the history.
+  - The JSON backup now also includes people and goals (backup `format: 3`).

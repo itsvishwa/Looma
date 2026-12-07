@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireOwner } from "@/lib/server/auth";
 import { getAccount } from "@/lib/server/accounts";
 import { createTransaction, deleteTransaction, updateTransaction, type TxInput } from "@/lib/server/transactions";
+import { createLoanPayment } from "@/lib/server/loans";
 import { UserError } from "@/lib/server/errors";
 import { parseAmount } from "@/lib/money";
 import { isIsoDate } from "@/lib/domain/dates";
@@ -72,7 +73,16 @@ export async function createTransactionAction(_prev: FormState, form: FormData):
   const { input, error } = await parseTxForm(form);
   if (!input) return { error };
   try {
-    await createTransaction(input, settings);
+    const to = input.kind === "transfer" && input.toAccountId ? await getAccount(input.toAccountId) : null;
+    if (to?.type === "loan") {
+      // Paying a loan: the interest part is an expense, the rest pays the loan down.
+      await createLoanPayment(
+        { fromAccountId: input.accountId, loanAccountId: to.id, date: input.date, amount: input.amount, payee: input.payee, note: input.note },
+        settings,
+      );
+    } else {
+      await createTransaction(input, settings);
+    }
   } catch (e) {
     return { error: e instanceof UserError ? e.message : "Couldn't save. Please try again." };
   }

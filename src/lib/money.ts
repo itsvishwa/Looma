@@ -119,3 +119,9 @@ export function currencyName(code: string): string {
     return code;
   }
 }
+
+/** Base minor units per minor unit of `from` (handles currencies with different decimal places). */
+export function minorRatio(from: string, to: string, rate: number): number {
+  if (from === to) return 1;
+  return (rate * 10 ** currencyDecimals(to)) / 10 ** currencyDecimals(from);
+}

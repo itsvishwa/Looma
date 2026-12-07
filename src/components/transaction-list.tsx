@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeftRight, Scale } from "lucide-react";
+import { ArrowLeftRight, HandCoins, Scale } from "lucide-react";
 import type { Account, Category, Transaction } from "@/lib/domain/types";
 import { friendlyDate } from "@/lib/domain/dates";
+import { ROLE_LABEL } from "@/lib/domain/people";
 import { Money, cn } from "./ui";
 
 export interface ListContext {
@@ -10,6 +11,8 @@ export interface ListContext {
   today: string;
   /** When viewing one account, amounts are shown from its point of view. */
   perspective?: string;
+  /** Names of people, for lend / borrow entries. */
+  people?: Record<string, string>;
 }
 
 function describe(tx: Transaction, ctx: ListContext) {
@@ -24,6 +27,12 @@ function describe(tx: Transaction, ctx: ListContext) {
     }
     case "adjustment":
       return { title: "Balance check", subtitle: from?.name ?? "", icon: null, color: "var(--surface-2)" };
+    case "lend":
+    case "borrow": {
+      const who = (tx.personId && ctx.people?.[tx.personId]) || "someone";
+      const title = tx.personRole ? ROLE_LABEL[tx.personRole].title(who) : tx.kind === "lend" ? `Lent to ${who}` : `From ${who}`;
+      return { title, subtitle: [from?.name, tx.note].filter(Boolean).join(" · "), icon: null, color: "var(--surface-2)" };
+    }
     default:
       return {
         title: tx.payee || cat?.name || (tx.kind === "income" ? "Income" : "Expense"),
@@ -38,6 +47,8 @@ function signedAmount(tx: Transaction, ctx: ListContext): { minor: number; curre
   if (tx.kind === "income") return { minor: tx.amount, currency: tx.currency, tone: "positive" };
   if (tx.kind === "expense") return { minor: -tx.amount, currency: tx.currency, tone: "plain" };
   if (tx.kind === "adjustment") return { minor: tx.amount, currency: tx.currency, tone: "plain" };
+  if (tx.kind === "lend") return { minor: -tx.amount, currency: tx.currency, tone: "plain" };
+  if (tx.kind === "borrow") return { minor: tx.amount, currency: tx.currency, tone: "positive" };
   // transfer
   if (ctx.perspective && ctx.perspective === tx.toAccountId) {
     return { minor: tx.toAmount ?? tx.amount, currency: tx.toCurrency ?? tx.currency, tone: "positive" };
@@ -63,6 +74,8 @@ export function TransactionRow({ tx, ctx }: { tx: Transaction; ctx: ListContext 
           <ArrowLeftRight size={17} className="text-muted" />
         ) : tx.kind === "adjustment" ? (
           <Scale size={17} className="text-muted" />
+        ) : tx.kind === "lend" || tx.kind === "borrow" ? (
+          <HandCoins size={17} className="text-muted" />
         ) : (
           d.icon
         )}

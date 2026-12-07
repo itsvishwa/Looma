@@ -1,20 +1,33 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Landmark, Banknote, CreditCard } from "lucide-react";
+import { useFormAction } from "./use-form-action";
+import { useState } from "react";
+import { Landmark, Banknote, CreditCard, HandCoins, PiggyBank } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
 import { Button, Card, Field, FormError, Input, cn } from "./ui";
 import { Picker } from "./picker";
 import { currencyOptions } from "@/lib/currency-options";
 import { Term } from "./term";
-import { SOFT_COLORS, type Account, type AccountType } from "@/lib/domain/types";
-import { toDecimalString } from "@/lib/money";
+import { SOFT_COLORS, isDebtAccount, type Account, type AccountType } from "@/lib/domain/types";
+import { formatMoney, parseAmount, toDecimalString } from "@/lib/money";
+import { emiFor, scheduledBalance } from "@/lib/domain/loan";
+import { maturityValue } from "@/lib/domain/fd";
+import { addMonths, formatDate } from "@/lib/domain/dates";
 
 const TYPE_OPTIONS: Array<{ type: AccountType; label: string; icon: typeof Landmark; hint: string }> = [
   { type: "bank", label: "Bank", icon: Landmark, hint: "Savings or current account" },
   { type: "cash", label: "Cash", icon: Banknote, hint: "Wallet, piggy bank" },
   { type: "credit_card", label: "Credit card", icon: CreditCard, hint: "Track what you owe" },
+  { type: "loan", label: "Loan", icon: HandCoins, hint: "Home, car, personal" },
+  { type: "fixed_deposit", label: "Fixed deposit", icon: PiggyBank, hint: "Money locked for a term" },
 ];
+
+export interface AFAccount {
+  id: string;
+  name: string;
+  currency: string;
+  type: AccountType;
+}
 
 export function AccountForm({
   action,
@@ -24,6 +37,8 @@ export function AccountForm({
   initial,
   currencyLocked,
   welcome,
+  otherAccounts = [],
+  initialType,
 }: {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   currencies: string[];
@@ -32,25 +47,65 @@ export function AccountForm({
   initial?: Account;
   currencyLocked?: boolean;
   welcome?: boolean;
+  /** Other accounts, for "pay from" / "pay out to" choices. */
+  otherAccounts?: AFAccount[];
+  initialType?: AccountType;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
-  const [type, setType] = useState<AccountType>(initial?.type ?? "bank");
+  const [state, onSubmit, pending] = useFormAction(action);
+  const [type, setType] = useState<AccountType>(initial?.type ?? initialType ?? "bank");
   const [currency, setCurrency] = useState(initial?.currency ?? baseCurrency);
   const [color, setColor] = useState(initial?.color ?? SOFT_COLORS[0]);
   const fe = state.fieldErrors ?? {};
   const isCard = type === "credit_card";
+  const isLoan = type === "loan";
+  const isFd = type === "fixed_deposit";
 
   const initialBalance = initial
-    ? toDecimalString(initial.type === "credit_card" ? Math.abs(initial.openingBalance) : initial.openingBalance, initial.currency)
+    ? initial.fd
+      ? toDecimalString(initial.fd.principal, initial.currency)
+      : toDecimalString(isDebtAccount(initial.type) ? Math.abs(initial.openingBalance) : initial.openingBalance, initial.currency)
     : "";
+  const [openingDate, setOpeningDate] = useState(initial?.openingDate ?? today);
+  const [balance, setBalance] = useState(initialBalance);
+
+  // Loan: live EMI and what's left on schedule.
+  const [loanPrincipal, setLoanPrincipal] = useState(initial?.loan ? toDecimalString(initial.loan.principal, initial.currency) : "");
+  const [loanRate, setLoanRate] = useState(initial?.loan ? String(initial.loan.annualRate) : "");
+  const [rateType, setRateType] = useState<"reducing" | "flat">(initial?.loan?.rateType ?? "reducing");
+  const [tenure, setTenure] = useState(initial?.loan ? String(initial.loan.tenureMonths) : "");
+  const [firstPayment, setFirstPayment] = useState(initial?.loan?.firstPaymentDate ?? addMonths(today, 1));
+  const [emi, setEmi] = useState(initial?.loan ? toDecimalString(initial.loan.emi, initial.currency) : "");
+  const loanCalc = (() => {
+    const p = parseAmount(loanPrincipal || "", currency);
+    const r = Number(loanRate);
+    const n = Number(tenure);
+    if (!p || p <= 0 || !Number.isFinite(r) || r < 0 || !Number.isInteger(n) || n < 1) return null;
+    const terms = { principal: p, annualRate: r, rateType, tenureMonths: n };
+    const typed = emi.trim() ? parseAmount(emi, currency) : null;
+    const e = typed && typed > 0 ? typed : emiFor(terms);
+    return { suggested: emiFor(terms), owedNow: scheduledBalance({ ...terms, emi: e, firstPaymentDate: firstPayment }, openingDate) };
+  })();
+
+  // Fixed deposit: live maturity value.
+  const [fdRate, setFdRate] = useState(initial?.fd ? String(initial.fd.annualRate) : "");
+  const [compounding, setCompounding] = useState(initial?.fd?.compounding ?? "maturity");
+  const [maturityDate, setMaturityDate] = useState(initial?.fd?.maturityDate ?? addMonths(today, 12));
+  const fdCalc = (() => {
+    const p = parseAmount(balance || "", currency);
+    const r = Number(fdRate);
+    if (!p || p <= 0 || !fdRate || !Number.isFinite(r) || maturityDate <= openingDate) return null;
+    return maturityValue({ principal: p, annualRate: r, compounding, startDate: openingDate, maturityDate });
+  })();
+  const sameCurrency = otherAccounts.filter((a) => (a.type === "bank" || a.type === "cash") && a.currency === currency);
+  const cashOptions = sameCurrency.map((a) => ({ value: a.id, label: a.name }));
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
       {welcome && <input type="hidden" name="welcome" value="1" />}
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="color" value={color} />
 
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Account type">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Account type">
         {TYPE_OPTIONS.map(({ type: t, label, icon: Icon, hint }) => (
           <button
             key={t}
@@ -77,7 +132,7 @@ export function AccountForm({
             id="name"
             name="name"
             defaultValue={initial?.name}
-            placeholder={isCard ? "e.g. HSBC Visa" : type === "cash" ? "e.g. Wallet" : "e.g. Salary account"}
+            placeholder={isCard ? "e.g. HSBC Visa" : type === "cash" ? "e.g. Wallet" : isLoan ? "e.g. Car loan" : isFd ? "e.g. 1-year FD" : "e.g. Salary account"}
             required
             maxLength={60}
           />
@@ -102,20 +157,157 @@ export function AccountForm({
           label={
             isCard ? (
               <Term id="balance">Amount you owe right now</Term>
+            ) : isLoan ? (
+              <Term id="balance">Amount you still owe</Term>
+            ) : isFd ? (
+              <Term id="principal">Amount deposited</Term>
             ) : (
               <Term id="opening-balance">Current balance</Term>
             )
           }
           htmlFor="balance"
           error={fe.balance}
-          hint={isCard ? "Check your banking app. Enter 0 if it's fully paid." : "What your bank app shows today."}
+          hint={
+            isCard
+              ? "Check your banking app. Enter 0 if it's fully paid."
+              : isLoan
+                ? loanCalc
+                  ? `Leave empty to use ${formatMoney(loanCalc.owedNow, currency)}, what's left if every payment was on time.`
+                  : "From your loan statement or banking app."
+                : isFd
+                  ? undefined
+                  : "What your bank app shows today."
+          }
         >
-          <Input id="balance" name="balance" inputMode="decimal" defaultValue={initialBalance} placeholder="0.00" />
+          <Input id="balance" name="balance" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.00" />
         </Field>
-        <Field label="As of" htmlFor="openingDate" error={fe.openingDate} hint="Transactions before this date are already included in the balance above.">
-          <Input id="openingDate" name="openingDate" type="date" defaultValue={initial?.openingDate ?? today} required />
+        <Field
+          label={isFd ? "Started on" : "As of"}
+          htmlFor="openingDate"
+          error={fe.openingDate}
+          hint={isFd ? undefined : "Transactions before this date are already included in the balance above."}
+        >
+          <Input id="openingDate" name="openingDate" type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} required />
         </Field>
+        {isFd && !initial && cashOptions.length > 0 && (
+          <Field label="Paid from (optional)" htmlFor="fundedFrom" error={fe.fundedFrom} hint="Records the money moving out of that account on the start date.">
+            <Picker id="fundedFrom" name="fundedFrom" defaultValue="" options={[{ value: "", label: "It's already accounted for" }, ...cashOptions]} aria-label="Paid from" />
+          </Field>
+        )}
       </Card>
+
+      {isLoan && (
+        <Card className="flex flex-col gap-4">
+          <Field label={<Term id="principal">Amount borrowed</Term>} htmlFor="loanPrincipal" error={fe.loanPrincipal}>
+            <Input id="loanPrincipal" name="loanPrincipal" inputMode="decimal" value={loanPrincipal} onChange={(e) => setLoanPrincipal(e.target.value)} placeholder="e.g. 2500000" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={<Term id="interest">Interest per year</Term>} htmlFor="loanRate" error={fe.loanRate}>
+              <div className="relative">
+                <Input id="loanRate" name="loanRate" inputMode="decimal" value={loanRate} onChange={(e) => setLoanRate(e.target.value)} placeholder="e.g. 12.5" className="pr-10" />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+              </div>
+            </Field>
+            <Field label="Months" htmlFor="tenure" error={fe.tenure}>
+              <Input id="tenure" name="tenure" type="number" min={1} max={600} value={tenure} onChange={(e) => setTenure(e.target.value)} placeholder="e.g. 60" />
+            </Field>
+          </div>
+          <Field label={<Term id="reducing-balance">How interest is charged</Term>} htmlFor="rateType">
+            <Picker
+              id="rateType"
+              name="rateType"
+              value={rateType}
+              onChange={(v) => setRateType(v as "reducing" | "flat")}
+              aria-label="How interest is charged"
+              options={[
+                { value: "reducing", label: "On what's left (reducing balance)" },
+                { value: "flat", label: "On the original amount (flat rate)" },
+              ]}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="First payment" htmlFor="firstPayment" error={fe.firstPayment}>
+              <Input id="firstPayment" name="firstPayment" type="date" value={firstPayment} onChange={(e) => setFirstPayment(e.target.value)} />
+            </Field>
+            <Field label={<Term id="emi">Monthly payment</Term>} htmlFor="emi" error={fe.emi}>
+              <Input
+                id="emi"
+                name="emi"
+                inputMode="decimal"
+                value={emi}
+                onChange={(e) => setEmi(e.target.value)}
+                placeholder={loanCalc ? toDecimalString(loanCalc.suggested, currency) : "Worked out for you"}
+              />
+            </Field>
+          </div>
+          {loanCalc && !emi.trim() && (
+            <p className="-mt-2 px-1 text-xs text-muted">
+              Looma works it out as {formatMoney(loanCalc.suggested, currency)} a month. If your bank says a slightly different amount, type theirs.
+            </p>
+          )}
+          {cashOptions.length > 0 && (
+            <Field label="Usually paid from (optional)" htmlFor="payFrom" hint="Used for the cash-flow forecast.">
+              <Picker
+                id="payFrom"
+                name="payFrom"
+                defaultValue={initial?.loan?.payFromAccountId ?? ""}
+                options={[{ value: "", label: "Not set" }, ...cashOptions]}
+                aria-label="Usually paid from"
+              />
+            </Field>
+          )}
+        </Card>
+      )}
+
+      {isFd && (
+        <Card className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={<Term id="interest">Interest per year</Term>} htmlFor="fdRate" error={fe.fdRate}>
+              <div className="relative">
+                <Input id="fdRate" name="fdRate" inputMode="decimal" value={fdRate} onChange={(e) => setFdRate(e.target.value)} placeholder="e.g. 9.5" className="pr-10" />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+              </div>
+            </Field>
+            <Field label={<Term id="maturity">Matures on</Term>} htmlFor="maturityDate" error={fe.maturityDate}>
+              <Input id="maturityDate" name="maturityDate" type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} />
+            </Field>
+          </div>
+          <Field label={<Term id="compounding">Interest is added</Term>} htmlFor="compounding">
+            <Picker
+              id="compounding"
+              name="compounding"
+              value={compounding}
+              onChange={(v) => setCompounding(v as typeof compounding)}
+              aria-label="Interest is added"
+              options={[
+                { value: "maturity", label: "At the end (maturity)" },
+                { value: "monthly", label: "Every month" },
+                { value: "quarterly", label: "Every 3 months" },
+                { value: "yearly", label: "Every year" },
+              ]}
+            />
+          </Field>
+          {fdCalc !== null && (
+            <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+              On {formatDate(maturityDate, { day: "numeric", month: "short", year: "numeric" })} it&apos;s worth about{" "}
+              <strong>{formatMoney(fdCalc, currency)}</strong>
+              <span className="text-muted"> ({formatMoney(fdCalc - (parseAmount(balance, currency) ?? 0), currency)} interest)</span>.
+            </p>
+          )}
+          {cashOptions.length > 0 && (
+            <Field label="Pays out to (optional)" htmlFor="payout" hint="Where the money goes when it matures.">
+              <Picker id="payout" name="payout" defaultValue={initial?.fd?.payoutAccountId ?? ""} options={[{ value: "", label: "Not set" }, ...cashOptions]} aria-label="Pays out to" />
+            </Field>
+          )}
+          <label className="flex items-center justify-between gap-4 px-1">
+            <span className="text-sm">
+              <span className="font-medium">Renews automatically</span>
+              <span className="block text-xs text-muted">If the bank locks it again for the same term when it matures.</span>
+            </span>
+            <input type="checkbox" name="autoRenew" defaultChecked={initial?.fd?.autoRenew} className="size-5 accent-[var(--accent)]" />
+          </label>
+        </Card>
+      )}
 
       {isCard && (
         <Card className="flex flex-col gap-4">

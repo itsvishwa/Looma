@@ -107,6 +107,21 @@ Your files are read **in your browser**; only the rows you choose to add are sav
 
 <br>
 
+## 🧭 The full picture
+
+New in **v3.0**: everything you own and owe, and where it's heading.
+
+| | |
+|---|---|
+| **Loans** | Add a home or vehicle loan and see the monthly payment, payoff date, interest paid and interest still to pay. Each payment is split for you: the interest is an expense, the rest pays the loan down. A *"what if I paid extra?"* calculator shows how much sooner you'd finish and how much you'd save. |
+| **Fixed deposits** | Interest grows day by day until maturity. When it matures, close it into an account or renew it, in one tap. |
+| **People** | *"Lent Amal 5,000"*, *"Nimal paid for dinner"*. See who owes whom, and settle up when they pay you back. It never counts as spending or income. |
+| **Goals** | A target and a date. Link it to accounts (like Savings) or add money by hand, and Looma tells you how much to put aside each month. |
+| **Cash-flow forecast** | Your bank balances over the next 30, 60 or 90 days, from repeating items, card bills, loan payments and maturing deposits. A gentle warning if an account could dip below zero. |
+| **Net-worth history** | Month by month, rebuilt from your own records, with a trend line on Home. |
+
+<br>
+
 ## ✨ A closer look
 
 <div align="center">
@@ -234,8 +249,8 @@ Looma is careful with numbers so you don't have to be.
 - [x] **Phase 1: Core.** Setup, accounts (bank, cash, credit card), quick add, transfers, categories,
       multi-currency with daily rates, dashboard, plain-English explainers, export, installable app.
 - [x] **Phase 2: Automation** *(v2.0)*. Recurring entries, rules, CSV/Excel import with templates, budgets, card statement cycles and dues.
-- [ ] **Phase 3: Full picture.** Loans and FDs, money lent and borrowed, goals, cash-flow forecast,
-      net-worth history, PDF import (opt-in AI), reminders.
+- [x] **Phase 3: Full picture** *(v3.0)*. Loans and FDs, money lent and borrowed, goals, cash-flow forecast, net-worth history.
+- [ ] **Phase 4: Inbox.** PDF statement import (opt-in AI), reminders.
 - [ ] **Later.** Split transactions, tags, receipt photos, offline quick add, investments.
 
 The full spec and decisions log live in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Wallet, Plus, ListOrdered, Settings2, CalendarRange } from "lucide-react";
+import { Home, Wallet, Plus, ListOrdered, Settings2, CalendarRange, Users } from "lucide-react";
 import { cn } from "./ui";
 import { LoomaSymbol } from "./logo";
 
@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/accounts", label: "Accounts", icon: Wallet },
   { href: "/transactions", label: "Activity", icon: ListOrdered },
   { href: "/plan", label: "Plan", icon: CalendarRange },
+  { href: "/people", label: "People", icon: Users },
   { href: "/settings", label: "Settings", icon: Settings2 },
 ] as const;
 

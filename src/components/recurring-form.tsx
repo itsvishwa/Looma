@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useFormAction } from "./use-form-action";
+import { useMemo, useState } from "react";
 import type { FormState } from "@/app/actions/auth";
 import type { Category, Frequency, RecurringItem } from "@/lib/domain/types";
 import { describeSchedule, nextAfterCount } from "@/lib/domain/recurring";
@@ -62,7 +63,7 @@ export function RecurringForm({
   initial: RFInitial;
   editing?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, onSubmit, pending] = useFormAction(action);
   const [kind, setKind] = useState(initial.kind);
   const [accountId, setAccountId] = useState(initial.accountId);
   const [toAccountId, setToAccountId] = useState(initial.toAccountId ?? "");
@@ -105,7 +106,7 @@ export function RecurringForm({
   const accountOptions = accounts.map((a) => ({ value: a.id, label: a.name, hint: a.currency }));
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="ends" value={ends} />

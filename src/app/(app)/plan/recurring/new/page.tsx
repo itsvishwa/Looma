@@ -18,7 +18,7 @@ export default async function NewRecurringPage({ searchParams }: PageProps<"/pla
 
   // "Repeat this" from a transaction: same details, starting a month after it.
   const initial: RFInitial =
-    tx && tx.kind !== "adjustment"
+    tx && (tx.kind === "expense" || tx.kind === "income" || tx.kind === "transfer")
       ? {
           kind: tx.kind,
           amount: toDecimalString(tx.amount, tx.currency),

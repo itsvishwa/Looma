@@ -8,7 +8,8 @@ import { UserError } from "./errors";
 import { convertMinor, currencyName } from "@/lib/money";
 import { rateBetween } from "@/lib/domain/fx";
 import { postingsFor } from "@/lib/domain/postings";
-import type { Posting, Transaction, TxKind } from "@/lib/domain/types";
+import type { PersonRole, Posting, Transaction, TxKind } from "@/lib/domain/types";
+import { kindForRole } from "@/lib/domain/types";
 
 interface TxDoc {
   _id: ObjectId;
@@ -32,6 +33,9 @@ interface TxDoc {
   recurringDate?: string;
   importBatchId?: string;
   importFingerprint?: string;
+  personId?: string;
+  personRole?: PersonRole;
+  loanId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +46,8 @@ export interface TxOrigin {
   recurringDate?: string;
   importBatchId?: string;
   importFingerprint?: string;
+  /** The interest half of a loan payment. */
+  loanId?: string;
 }
 
 export interface TxInput {
@@ -54,6 +60,9 @@ export interface TxInput {
   categoryId?: string;
   payee?: string;
   note?: string;
+  /** Required for lend / borrow. */
+  personId?: string;
+  personRole?: PersonRole;
 }
 
 interface Settings {
@@ -85,6 +94,8 @@ function toTx(d: TxDoc): Transaction {
     source: d.source,
     ...(d.recurringId ? { recurringId: d.recurringId } : {}),
     ...(d.importBatchId ? { importBatchId: d.importBatchId } : {}),
+    ...(d.personId ? { personId: d.personId, personRole: d.personRole } : {}),
+    ...(d.loanId ? { loanId: d.loanId } : {}),
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
   };
@@ -120,6 +131,15 @@ async function buildDoc(input: TxInput, settings: Settings) {
     }
   }
 
+  if (input.kind === "lend" || input.kind === "borrow") {
+    if (!input.personId || !input.personRole) throw new UserError("Choose who it's with.");
+    if (kindForRole(input.personRole) !== input.kind) throw new UserError("That doesn't match lending or borrowing.");
+    const person = ObjectId.isValid(input.personId)
+      ? await (await getDb()).collection("people").findOne({ _id: new ObjectId(input.personId) })
+      : null;
+    if (!person) throw new UserError("That person isn't in Looma anymore.");
+  }
+
   let categoryId: string | undefined;
   if ((input.kind === "expense" || input.kind === "income") && input.categoryId) {
     if (!(await categoryExists(input.categoryId, input.kind))) throw new UserError("That category doesn't exist anymore.");
@@ -149,6 +169,7 @@ async function buildDoc(input: TxInput, settings: Settings) {
   if (categoryId) doc.categoryId = categoryId;
   if (input.payee?.trim()) doc.payee = input.payee.trim();
   if (input.note?.trim()) doc.note = input.note.trim();
+  if (input.kind === "lend" || input.kind === "borrow") Object.assign(doc, { personId: input.personId, personRole: input.personRole });
   return doc;
 }
 
@@ -173,9 +194,9 @@ export async function updateTransaction(id: string, input: TxInput, settings: Se
   const existing = await c.findOne({ _id: new ObjectId(id) });
   if (!existing) throw new UserError("That transaction no longer exists.");
   // Keep where it came from (recurring item, import batch) when it's edited.
-  const { recurringId, recurringDate, importBatchId, importFingerprint } = existing;
+  const { recurringId, recurringDate, importBatchId, importFingerprint, loanId } = existing;
   const origin = Object.fromEntries(
-    Object.entries({ recurringId, recurringDate, importBatchId, importFingerprint }).filter(([, v]) => v !== undefined),
+    Object.entries({ recurringId, recurringDate, importBatchId, importFingerprint, loanId }).filter(([, v]) => v !== undefined),
   );
   await c.replaceOne(
     { _id: existing._id },
@@ -203,6 +224,7 @@ export interface TxFilter {
   q?: string;
   recurringId?: string;
   importBatchId?: string;
+  personId?: string;
 }
 
 function escapeRegex(s: string) {
@@ -216,6 +238,7 @@ function toMongoFilter(f: TxFilter): Filter<TxDoc> {
   if (f.kind) filter.kind = f.kind;
   if (f.recurringId) filter.recurringId = f.recurringId;
   if (f.importBatchId) filter.importBatchId = f.importBatchId;
+  if (f.personId) filter.personId = f.personId;
   if (f.from || f.to) {
     filter.date = {};
     if (f.from) filter.date.$gte = f.from;
@@ -401,4 +424,44 @@ export async function setCategories(updates: Array<{ id: string; categoryId?: st
       },
     })),
   );
+}
+
+// ——— Phase 3 ———
+
+/** Each person's balance in base currency: positive = they owe you. */
+export async function personBalances(): Promise<Record<string, number>> {
+  const rows = await (await col())
+    .aggregate<{ _id: string; total: number }>([
+      { $match: { kind: { $in: ["lend", "borrow"] }, personId: { $exists: true } } },
+      { $group: { _id: "$personId", total: { $sum: { $cond: [{ $eq: ["$kind", "lend"] }, "$baseAmount", { $multiply: ["$baseAmount", -1] }] } } } },
+    ])
+    .toArray();
+  return Object.fromEntries(rows.map((r) => [r._id, r.total]));
+}
+
+/** Interest paid on a loan so far (in the paying account's currency, which matches the loan). */
+export async function loanInterestPaid(loanId: string): Promise<number> {
+  const [row] = await (await col())
+    .aggregate<{ total: number }>([{ $match: { loanId, kind: "expense" } }, { $group: { _id: null, total: { $sum: "$amount" } } }])
+    .toArray();
+  return row?.total ?? 0;
+}
+
+/** Sum of postings per account per month: { accountId: { "YYYY-MM": total } }. */
+export async function monthlyPostingTotals(): Promise<Record<string, Record<string, number>>> {
+  const rows = await (await col())
+    .aggregate<{ _id: { a: string; m: string }; total: number }>([
+      { $unwind: "$postings" },
+      { $group: { _id: { a: "$postings.accountId", m: { $substrBytes: ["$date", 0, 7] } }, total: { $sum: "$postings.amount" } } },
+    ])
+    .toArray();
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) (out[r._id.a] ??= {})[r._id.m] = r.total;
+  return out;
+}
+
+/** The account a card (or loan) is usually paid from: the source of the latest transfer into it. */
+export async function usualPaymentSource(accountId: string): Promise<string | undefined> {
+  const d = await (await col()).find({ kind: "transfer", toAccountId: accountId }).sort({ date: -1 }).limit(1).next();
+  return d?.accountId;
 }

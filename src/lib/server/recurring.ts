@@ -2,6 +2,8 @@ import "server-only";
 import { ObjectId } from "mongodb";
 import { getDb } from "./db";
 import { createTransaction } from "./transactions";
+import { getAccount } from "./accounts";
+import { createLoanPayment } from "./loans";
 import { UserError } from "./errors";
 import { nextAfterCount } from "@/lib/domain/recurring";
 import type { RecurringItem, Schedule } from "@/lib/domain/types";
@@ -147,6 +149,17 @@ async function claim(d: RecurringDoc): Promise<boolean> {
 }
 
 async function post(d: RecurringDoc, date: string, settings: Settings, amount?: number) {
+  const origin = { recurringId: d._id.toHexString(), recurringDate: date };
+  // Paying a loan: split into the part that pays it down and the interest.
+  if (d.kind === "transfer" && d.toAccountId && (await getAccount(d.toAccountId))?.type === "loan") {
+    await createLoanPayment(
+      { fromAccountId: d.accountId, loanAccountId: d.toAccountId, date, amount: amount ?? d.amount, payee: d.payee, note: d.note },
+      settings,
+      "recurring",
+      origin,
+    );
+    return;
+  }
   await createTransaction(
     {
       kind: d.kind,

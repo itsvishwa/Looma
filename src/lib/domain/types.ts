@@ -3,21 +3,58 @@
  * (ids are strings, dates are "YYYY-MM-DD" local calendar dates).
  */
 
-export const ACCOUNT_TYPES = ["bank", "cash", "credit_card"] as const;
-// Phase 3 adds: "loan", "fixed_deposit".
+export const ACCOUNT_TYPES = ["bank", "cash", "credit_card", "loan", "fixed_deposit"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   bank: "Bank account",
   cash: "Cash / wallet",
   credit_card: "Credit card",
+  loan: "Loan",
+  fixed_deposit: "Fixed deposit",
 };
 
 export const ACCOUNT_GROUP_LABEL: Record<AccountType, string> = {
   bank: "Bank accounts",
   cash: "Cash",
   credit_card: "Credit cards",
+  loan: "Loans",
+  fixed_deposit: "Fixed deposits",
 };
+
+/** Accounts whose balance is money you owe (shown as a positive "you owe" amount). */
+export function isDebtAccount(type: AccountType): boolean {
+  return type === "credit_card" || type === "loan";
+}
+
+export interface LoanDetails {
+  /** Amount originally borrowed (minor units). */
+  principal: number;
+  /** Interest rate per year, e.g. 12.5 for 12.5%. */
+  annualRate: number;
+  /** reducing: interest on what's still owed (most bank loans). flat: interest on the original amount every month. */
+  rateType: "reducing" | "flat";
+  tenureMonths: number;
+  /** Date of the first monthly payment; later ones fall on the same day of the month. */
+  firstPaymentDate: string;
+  /** The monthly payment (EMI), minor units. */
+  emi: number;
+  /** The account you usually pay it from. */
+  payFromAccountId?: string;
+}
+
+export interface FdDetails {
+  /** Amount deposited (minor units). */
+  principal: number;
+  annualRate: number;
+  /** How often interest is added to the deposit. "maturity": simple interest, paid at the end. */
+  compounding: "monthly" | "quarterly" | "yearly" | "maturity";
+  startDate: string;
+  maturityDate: string;
+  /** Where the money goes when it matures. */
+  payoutAccountId?: string;
+  autoRenew: boolean;
+}
 
 export interface CardDetails {
   /** Credit limit in minor units of the card currency. */
@@ -47,6 +84,8 @@ export interface Account {
   includeInNetWorth: boolean;
   archived: boolean;
   card?: CardDetails;
+  loan?: LoanDetails;
+  fd?: FdDetails;
   createdAt: string;
 }
 
@@ -57,7 +96,12 @@ export interface AccountWithBalance extends Account {
   balanceBase: number;
 }
 
-export const TX_KINDS = ["expense", "income", "transfer", "adjustment"] as const;
+/**
+ * lend:   money leaves your account to a person (lent to them, paid for them, or paying back what you owed).
+ * borrow: money arrives from a person (borrowed from them, or them paying you back).
+ * Neither counts as spending or income.
+ */
+export const TX_KINDS = ["expense", "income", "transfer", "adjustment", "lend", "borrow"] as const;
 export type TxKind = (typeof TX_KINDS)[number];
 
 export interface Posting {
@@ -90,8 +134,42 @@ export interface Transaction {
   recurringId?: string;
   /** Set when added by a statement import (lets you undo the whole import). */
   importBatchId?: string;
+  /** For lend / borrow: who, and what it was. */
+  personId?: string;
+  personRole?: PersonRole;
+  /** The interest part of a loan payment points at its loan. */
+  loanId?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export const PERSON_ROLES = ["lent", "paid-for", "repaid-them", "borrowed", "got-back"] as const;
+export type PersonRole = (typeof PERSON_ROLES)[number];
+
+export function kindForRole(role: PersonRole): "lend" | "borrow" {
+  return role === "borrowed" || role === "got-back" ? "borrow" : "lend";
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  note?: string;
+  archived: boolean;
+  createdAt: string;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  icon: string;
+  /** Target in base-currency minor units. */
+  target: number;
+  targetDate?: string;
+  /** Linked accounts: their balances count as saved. Empty → you track it by hand. */
+  accountIds: string[];
+  /** Saved by hand (base minor units), for goals without linked accounts. */
+  saved: number;
+  createdAt: string;
 }
 
 export interface Category {

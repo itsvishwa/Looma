@@ -2,6 +2,37 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.0.0] - 2026-12-07
+
+**Phase 3: Full picture.** Loans, deposits, people and goals, plus where your money is heading and where it's been.
+
+### Added
+- **Loans** (new account type).
+  - Principal, rate (reducing balance or flat), tenure and first payment date; the monthly payment is worked out for you.
+  - Paying a loan splits the payment: the interest part is an expense (shown on the paying account), the rest is a transfer that lowers what you owe. Works from quick add and from repeating items.
+  - Loan page: paid-off progress, next payment, payoff date, interest paid so far and still to pay, and the full payment plan.
+  - "Pay it off sooner" calculator: months saved and interest saved for an extra payment.
+- **Fixed deposits** (new account type).
+  - Rate, compounding (monthly, quarterly, yearly or at maturity), start and maturity dates.
+  - Optionally funded from another account, as a transfer.
+  - Accrued interest and value today, value at maturity, days left.
+  - When it matures: close it into a chosen account, or renew it for the same term (optionally at a new rate). Interest is recorded as income on the maturity date.
+- **People** (money lent and borrowed).
+  - Lent, paid for them, repaid them, borrowed, got back.
+  - Balance per person ("owes you" / "you owe"), history, and a one-tap settle up.
+  - Never counted as spending or income.
+- **Goals** (Plan → Goals). A target, an optional date and an icon. Progress comes from linked accounts or from money added by hand, with a "save this much a month" figure.
+- **Cash-flow forecast** (Plan → Forecast). 30, 60 or 90 days of bank and cash balances, from repeating items, card bills, loan payments and FD maturities, with a warning when an account could go below zero. Hover the chart for any day.
+- **Net-worth history** (Home → Net worth). Monthly net worth for 6, 12, 24 months or all time, with a table view. Home shows the change since last month and a sparkline.
+- **Coming up** on Home now includes loan payments and maturing deposits.
+- A **People** tab in the navigation, and a People summary on Accounts.
+- New explainers: reducing balance, compounding, prepayment, outstanding, owes you, settle up, goal, forecast, net-worth history.
+
+### Changed
+- Forms keep what you typed when saving fails.
+- The JSON backup also includes people and goals (`format: 3`). CSV export adds a person column.
+- PDF import and reminders moved to Phase 4.
+
 ## [2.0.0] - 2026-12-07
 
 **Phase 2: Automation.** The routine parts of tracking money now happen on their own.
@@ -54,4 +85,5 @@ All notable changes to Looma. Versions follow [semantic versioning](https://semv
 - CSV and JSON export.
 - Installable PWA.
 
+[3.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.0
 [2.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v2.0.0
