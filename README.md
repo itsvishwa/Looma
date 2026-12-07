@@ -186,39 +186,60 @@ and talks only to *their* database.
 
 ### Deploy your own (free)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/deploy-steps-dark.png">
+  <img src="docs/images/deploy-steps-light.png" alt="Deploy your own Looma in four steps: 1. Copy it: use this template and make it private. 2. Free database: MongoDB Atlas M0, add a user, copy the connection string. 3. Deploy: import your repo on Vercel and add MONGODB_URI, SESSION_SECRET and SETUP_CODE. 4. Open and install: pick a currency and password, then add it to your home screen." width="100%">
+</picture>
+
 Looma runs comfortably on the **Vercel free tier** with a **MongoDB Atlas free (M0)** cluster.
 
+<details>
+<summary><b>Step-by-step details</b> (values to copy, and why the copy should be private)</summary>
+<br>
+
+**1. Copy it.** Click **Use this template → Create a new repository** at the top of this page and choose **Private**.
+
 > [!TIP]
-> **Deploy from a private repo.** If you connect a *public* repo to Vercel, GitHub shows your deployment URL
-> in the repo's "Deployments" sidebar and on commit checks. Push this code to a **private** repo
-> (e.g. `looma-personal`) and connect *that* one. See [Keeping your instance private](#keeping-your-instance-private).
+> **Why private?** If you connect a *public* repo to Vercel, GitHub shows your deployment URL in the repo's
+> "Deployments" sidebar and on commit checks. A fork of a public repo is always public, so use a private copy instead.
+>
+> Prefer the command line?
+> ```bash
+> git clone https://github.com/itsvishwa/Looma.git looma && cd looma
+> gh repo create looma-personal --private
+> git remote add personal https://github.com/<you>/looma-personal.git
+> git push personal main
+> ```
 
-1. **Database.** Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas).
-   - *Database Access*: add a user.
-   - *Network Access*: allow `0.0.0.0/0`. Vercel has no fixed IPs; your password-protected user is the gate.
-   - Copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
-2. **App.** Import your repo on [Vercel](https://vercel.com/new) and set:
+**2. Free database.** Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas).
+- *Database Access*: add a user.
+- *Network Access*: allow `0.0.0.0/0`. Vercel has no fixed IPs; your password-protected user is the gate.
+- Copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
 
-   | Variable | Value |
-   |---|---|
-   | `MONGODB_URI` | your Atlas connection string |
-   | `SESSION_SECRET` | a long random string (`openssl rand -base64 32`) |
-   | `SETUP_CODE` | *(recommended)* any secret phrase. First-time setup asks for it, so nobody else can claim your fresh deployment. |
+**3. Deploy.** Import your private repo on [Vercel](https://vercel.com/new) and set:
 
-3. **Open it.** Finish the short setup (home currency + password), then on your phone use
-   **Share → Add to Home Screen** (iOS) or **Install app** (Android / Chrome).
+| Variable | Value |
+|---|---|
+| `MONGODB_URI` | your Atlas connection string |
+| `SESSION_SECRET` | a long random string (`openssl rand -base64 32`) |
+| `SETUP_CODE` | *(recommended)* any secret phrase. First-time setup asks for it, so nobody else can claim your fresh deployment. |
 
-### Keeping your instance private
+- Set the variables for **Production only**.
+- In Vercel → Settings → Git, consider turning off preview deployments so branches don't get public URLs wired to your database.
+
+**4. Open & install.** Finish the short setup (home currency + password), then on your phone use
+**Share → Add to Home Screen** (iOS) or **Install app** (Android / Chrome).
+
+**Updating later.** In your copy, add this repo once and pull new versions from it:
 
 ```bash
-gh repo create looma-personal --private
-git remote add personal https://github.com/<you>/looma-personal.git
-git push personal main
+git remote add upstream https://github.com/itsvishwa/Looma.git
+git pull upstream main --allow-unrelated-histories -X theirs   # first time only (template copies start a fresh history)
+git pull upstream main                                         # every time after that
+git push
 ```
 
-- In Vercel, import **`looma-personal`** (not the public repo) and set the variables for **Production only**.
-- In Vercel → Settings → Git, consider turning off preview deployments so branches don't get public URLs wired to your database.
-- To update later: `git pull origin main && git push personal main`.
+</details>
 
 ### Run it locally
 
