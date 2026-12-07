@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/brand/looma-weave-lockup-dark.svg">
-    <img src="public/brand/looma-weave-lockup-light.svg" alt="Looma" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/looma-cairn-lockup-dark.svg">
+    <img src="public/brand/looma-cairn-lockup-light.svg" alt="Looma" width="320">
   </picture>
 </p>
 

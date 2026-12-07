@@ -1,23 +1,22 @@
 /**
- * The Looma mark, "Weave": three upright threads and two crossing threads woven over and under,
- * so separate accounts are held together in one cloth. Filled with `currentColor`.
- * Below 32px it uses the pixel-aligned 16px drawing so the gaps between threads stay crisp.
+ * The Looma mark, "Cairn": three smooth stones balanced on each other, so accounts, cards and
+ * savings stack into one steady whole. Filled with `currentColor`.
+ * Below 32px it uses the pixel-aligned 16px drawing (no tilt, whole-pixel gaps).
  */
-const WEAVE_LARGE = "M113 91V128.4A11 11 0 0 0 124 139.4H159.2A11 11 0 0 0 170.2 128.4V91A28.6 28.6 0 0 0 113 91ZM113 251.6V421A28.6 28.6 0 0 0 170.2 421V251.6A11 11 0 0 0 159.2 240.6H124A11 11 0 0 0 113 251.6ZM227.4 91V260.4A11 11 0 0 0 238.4 271.4H273.6A11 11 0 0 0 284.6 260.4V91A28.6 28.6 0 0 0 227.4 91ZM227.4 383.6V421A28.6 28.6 0 0 0 284.6 421V383.6A11 11 0 0 0 273.6 372.6H238.4A11 11 0 0 0 227.4 383.6ZM341.8 91V128.4A11 11 0 0 0 352.8 139.4H388A11 11 0 0 0 399 128.4V91A28.6 28.6 0 0 0 341.8 91ZM341.8 251.6V421A28.6 28.6 0 0 0 399 421V251.6A11 11 0 0 0 388 240.6H352.8A11 11 0 0 0 341.8 251.6ZM73.4 161.4H194.4A11 11 0 0 1 205.4 172.4V207.6A11 11 0 0 1 194.4 218.6H73.4A28.6 28.6 0 0 1 73.4 161.4ZM317.6 161.4H438.6A28.6 28.6 0 0 1 438.6 218.6H317.6A11 11 0 0 1 306.6 207.6V172.4A11 11 0 0 1 317.6 161.4ZM73.4 293.4H80A11 11 0 0 1 91 304.4V339.6A11 11 0 0 1 80 350.6H73.4A28.6 28.6 0 0 1 73.4 293.4ZM203.2 293.4H308.8A11 11 0 0 1 319.8 304.4V339.6A11 11 0 0 1 308.8 350.6H203.2A11 11 0 0 1 192.2 339.6V304.4A11 11 0 0 1 203.2 293.4ZM432 293.4H438.6A28.6 28.6 0 0 1 438.6 350.6H432A11 11 0 0 1 421 339.6V304.4A11 11 0 0 1 432 293.4Z";
-const WEAVE_SMALL = "M2 2V2.65A0.35 0.35 0 0 0 2.35 3H3.65A0.35 0.35 0 0 0 4 2.65V2A1 1 0 0 0 2 2ZM2 7.35V14A1 1 0 0 0 4 14V7.35A0.35 0.35 0 0 0 3.65 7H2.35A0.35 0.35 0 0 0 2 7.35ZM7 2V8.65A0.35 0.35 0 0 0 7.35 9H8.65A0.35 0.35 0 0 0 9 8.65V2A1 1 0 0 0 7 2ZM7 13.35V14A1 1 0 0 0 9 14V13.35A0.35 0.35 0 0 0 8.65 13H7.35A0.35 0.35 0 0 0 7 13.35ZM12 2V2.65A0.35 0.35 0 0 0 12.35 3H13.65A0.35 0.35 0 0 0 14 2.65V2A1 1 0 0 0 12 2ZM12 7.35V14A1 1 0 0 0 14 14V7.35A0.35 0.35 0 0 0 13.65 7H12.35A0.35 0.35 0 0 0 12 7.35ZM1.5 4H5.65A0.35 0.35 0 0 1 6 4.35V5.65A0.35 0.35 0 0 1 5.65 6H1.5A1 1 0 0 1 1.5 4ZM10.35 4H14.5A1 1 0 0 1 14.5 6H10.35A0.35 0.35 0 0 1 10 5.65V4.35A0.35 0.35 0 0 1 10.35 4ZM5.35 10H10.65A0.35 0.35 0 0 1 11 10.35V11.65A0.35 0.35 0 0 1 10.65 12H5.35A0.35 0.35 0 0 1 5 11.65V10.35A0.35 0.35 0 0 1 5.35 10Z";
+export const CAIRN_VIEWBOX = "40 38 432 432";
+/** Stones from top to bottom. */
+export const CAIRN_STONES = [
+  "M163.97 99.88A85 47.5 -6 1 0 333.03 82.12A85 47.5 -6 1 0 163.97 99.88Z",
+  "M123.85 215.89A145 62.5 4 1 0 413.15 236.11A145 62.5 4 1 0 123.85 215.89Z",
+  "M56.27 401.47A200 75 -3 1 0 455.73 380.53A200 75 -3 1 0 56.27 401.47Z",
+];
+const CAIRN_SMALL = "M3.8 2.5A3.2 1.5 0 1 0 10.2 2.5A3.2 1.5 0 1 0 3.8 2.5ZM3.4 7A5.2 2 0 1 0 13.8 7A5.2 2 0 1 0 3.4 7ZM0.5 12.5A7.5 2.5 0 1 0 15.5 12.5A7.5 2.5 0 1 0 0.5 12.5Z";
 
 export function LoomaSymbol({ size = 28, className }: { size?: number; className?: string }) {
   const small = size < 32;
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={small ? "0.5 1 15 14" : "44 62 424 388"}
-      className={className}
-      aria-hidden
-      fill="currentColor"
-    >
-      <path d={small ? WEAVE_SMALL : WEAVE_LARGE} />
+    <svg width={size} height={size} viewBox={small ? "0 0 16 16" : CAIRN_VIEWBOX} className={className} aria-hidden fill="currentColor">
+      <path d={small ? CAIRN_SMALL : CAIRN_STONES.join("")} />
     </svg>
   );
 }

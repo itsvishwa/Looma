@@ -142,36 +142,50 @@ input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
 }
 
-/* ——— Loading: the Weave mark weaving itself ——— */
+/* ——— Loading: the Cairn stacking itself ——— */
 .looma-loader {
   opacity: 0;
   animation: loader-appear 300ms ease-out 180ms forwards;
 }
-.looma-thread {
-  opacity: 0.22;
-  animation: thread-weave 1.8s ease-in-out infinite;
+.looma-stone {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: 2.6s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+}
+/* Bottom, middle, top: each settles in turn, the stack rests, then all lift away together. */
+.looma-stone:nth-child(1) {
+  animation-name: stone-1;
+}
+.looma-stone:nth-child(2) {
+  animation-name: stone-2;
+}
+.looma-stone:nth-child(3) {
+  animation-name: stone-3;
 }
 @keyframes loader-appear {
   to {
     opacity: 1;
   }
 }
-@keyframes thread-weave {
-  0%,
-  100% {
-    opacity: 0.22;
-  }
-  35%,
-  55% {
-    opacity: 1;
-  }
+@keyframes stone-1 {
+  0% { opacity: 0; transform: translateY(-30%); }
+  14%, 80% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-6%); }
+}
+@keyframes stone-2 {
+  0%, 12% { opacity: 0; transform: translateY(-30%); }
+  26%, 80% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-6%); }
+}
+@keyframes stone-3 {
+  0%, 24% { opacity: 0; transform: translateY(-30%); }
+  38%, 80% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(-6%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .looma-loader {
-    animation: none;
-    opacity: 1;
-  }
-  .looma-thread {
+  .looma-loader,
+  .looma-stone {
     animation: none;
     opacity: 1;
   }
