@@ -77,6 +77,11 @@ export const GLOSSARY = {
     term: "Unbilled amount",
     short: "Card spending since your last statement. It will appear on the next bill.",
   },
+  "installment-plan": {
+    term: "Installment plan",
+    short: "Something bought on the card and paid off in equal monthly parts, e.g. a phone over 12 months.",
+    tip: "The whole price counts as owed straight away (so your available credit drops), but each statement only bills one installment. Usually interest-free if each bill is paid in full.",
+  },
   apr: {
     term: "APR (annual interest rate)",
     short: "How much interest the bank charges per year on money you owe, shown as a percentage.",

@@ -68,6 +68,21 @@ export function AccountForm({
   const [openingDate, setOpeningDate] = useState(initial?.openingDate ?? today);
   const [balance, setBalance] = useState(initialBalance);
 
+  // Card: part of what's owed may be an installment plan, billed a month at a time.
+  const [hasPlan, setHasPlan] = useState(false);
+  const [planMonthly, setPlanMonthly] = useState("");
+  const [planLeft, setPlanLeft] = useState("");
+  const [planExact, setPlanExact] = useState("");
+  const planCalc = (() => {
+    const monthly = parseAmount(planMonthly, currency);
+    const left = Number(planLeft);
+    if (!monthly || monthly <= 0 || !Number.isInteger(left) || left < 1) return null;
+    const exact = planExact.trim() ? parseAmount(planExact, currency) : null;
+    const toCome = exact && exact > 0 ? exact : monthly * left;
+    const owed = Math.abs(parseAmount(balance, currency) ?? 0);
+    return { toCome, owed, statement: owed - toCome };
+  })();
+
   // Loan: live EMI and what's left on schedule.
   const [loanPrincipal, setLoanPrincipal] = useState(initial?.loan ? toDecimalString(initial.loan.principal, initial.currency) : "");
   const [loanRate, setLoanRate] = useState(initial?.loan ? String(initial.loan.annualRate) : "");
@@ -171,7 +186,7 @@ export function AccountForm({
           error={fe.balance}
           hint={
             isCard
-              ? "Check your banking app. Enter 0 if it's fully paid."
+              ? "Everything you owe, including installments that aren't billed yet. Check your banking app; 0 if it's fully paid."
               : isLoan
                 ? loanCalc
                   ? `Leave empty to use ${formatMoney(loanCalc.owedNow, currency)}, what's left if every payment was on time.`
@@ -368,6 +383,68 @@ export function AccountForm({
               <p className="mt-1.5 px-1 text-xs text-muted">From your statement, e.g. &quot;5% or 1,000, whichever is higher&quot;. Leave empty if unsure.</p>
             )}
           </div>
+        </Card>
+      )}
+
+      {isCard && !initial && (
+        <Card className="flex flex-col gap-4">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              name="hasPlan"
+              checked={hasPlan}
+              onChange={(e) => setHasPlan(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
+            />
+            <span>
+              <span className="block text-sm font-medium">
+                Part of this is on an <Term id="installment-plan">installment plan</Term>
+              </span>
+              <span className="block text-xs text-muted">
+                Like a phone over 12 months. You owe all of it, but each statement only bills one installment.
+              </span>
+            </span>
+          </label>
+          {hasPlan && (
+            <>
+              <Field label="What it's for" htmlFor="planName" hint="Optional, e.g. Phone.">
+                <Input id="planName" name="planName" placeholder="e.g. Phone" maxLength={60} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Monthly installment" htmlFor="planMonthly" error={fe.planMonthly}>
+                  <Input id="planMonthly" name="planMonthly" inputMode="decimal" value={planMonthly} onChange={(e) => setPlanMonthly(e.target.value)} placeholder="e.g. 36083" />
+                </Field>
+                <Field label="Still to come" htmlFor="planLeft" error={fe.planLeft}>
+                  <div className="relative">
+                    <Input id="planLeft" name="planLeft" type="number" min={1} max={120} value={planLeft} onChange={(e) => setPlanLeft(e.target.value)} placeholder="e.g. 9" className="pr-20" />
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">months</span>
+                  </div>
+                </Field>
+              </div>
+              <p className="-mt-2 px-1 text-xs text-muted">Count only the installments that aren&apos;t on a statement yet.</p>
+              <Field
+                label="Exact amount still to be billed (optional)"
+                htmlFor="planExact"
+                error={fe.planExact}
+                hint="Banks often round the last installment. If your statement shows the plan's remaining balance, enter it here."
+              >
+                <Input id="planExact" name="planExact" inputMode="decimal" value={planExact} onChange={(e) => setPlanExact(e.target.value)} placeholder={planCalc ? toDecimalString(planCalc.toCome, currency) : "0.00"} />
+              </Field>
+              {planCalc && planCalc.owed > 0 && (
+                <p className={cn("rounded-2xl px-4 py-3 text-sm", planCalc.statement < 0 ? "bg-rose-soft text-negative" : "bg-accent-soft")}>
+                  {planCalc.statement < 0 ? (
+                    <>That&apos;s more than the {formatMoney(planCalc.owed, currency)} you owe. Check the amounts.</>
+                  ) : (
+                    <>
+                      Of the {formatMoney(planCalc.owed, currency)} you owe, <strong>{formatMoney(planCalc.toCome, currency)}</strong> isn&apos;t billed yet.
+                      So your latest statement should be about <strong>{formatMoney(planCalc.statement, currency)}</strong>. If it says something
+                      different, adjust the numbers above.
+                    </>
+                  )}
+                </p>
+              )}
+            </>
+          )}
         </Card>
       )}
 

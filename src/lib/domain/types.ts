@@ -69,6 +69,29 @@ export interface CardDetails {
   minPaymentPercent?: number;
   /** …but never less than this (minor units). */
   minPaymentFloor?: number;
+  /** Purchases being paid off in monthly installments on this card. */
+  installments?: InstallmentPlan[];
+}
+
+/**
+ * Something bought on a card and paid off in monthly installments (e.g. a phone over 12 months).
+ * The whole amount counts as owed on the card, but only one installment is billed per statement.
+ */
+export interface InstallmentPlan {
+  id: string;
+  name: string;
+  /** What the plan bills in total from `firstStatement` on (minor units). */
+  total: number;
+  /** The usual installment. The last one takes whatever is left, so rounding always adds up. */
+  monthly: number;
+  /** How many installments, from `firstStatement` on. */
+  months: number;
+  /** The statement that bills the first of these installments. */
+  firstStatement: string;
+  /** When it was bought, if after the card's tracking began. Before this the plan isn't counted. */
+  startDate?: string;
+  /** Settled early: from this date the rest is billed like normal spending. */
+  closedOn?: string;
 }
 
 export interface Account {

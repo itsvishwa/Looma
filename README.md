@@ -75,6 +75,7 @@ everyday English, with an example. There's a full glossary too. No finance degre
 ### Credit cards, handled properly
 Track what you owe, how much of your limit you're using, and what's left to pay on **each statement** by its due date.
 Spending counts **when you swipe**, and paying the bill is a transfer, so nothing is counted twice.
+Bought a phone on **12-month installments**? Each statement bills just that month's part.
 
 </td>
 <td width="50%" valign="top">

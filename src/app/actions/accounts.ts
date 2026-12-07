@@ -11,6 +11,9 @@ import { isValidCurrency, parseAmount } from "@/lib/money";
 import { formatDate, isIsoDate, todayIn } from "@/lib/domain/dates";
 import { ACCOUNT_TYPES, SOFT_COLORS, isDebtAccount } from "@/lib/domain/types";
 import { emiFor, scheduledBalance } from "@/lib/domain/loan";
+import { planFromRemaining } from "@/lib/domain/installments";
+import type { InstallmentPlan } from "@/lib/domain/types";
+import { randomUUID } from "node:crypto";
 import type { FormState } from "./auth";
 
 const day = z.coerce.number().int().min(1, "Pick a day from 1 to 31.").max(31, "Pick a day from 1 to 31.");
@@ -30,6 +33,12 @@ const accountSchema = z.object({
   apr: z.string().optional(),
   minPct: z.string().optional(),
   minFloor: z.string().optional(),
+  // An installment plan already on the card (new cards only)
+  hasPlan: z.string().optional(),
+  planName: z.string().optional(),
+  planMonthly: z.string().optional(),
+  planLeft: z.string().optional(),
+  planExact: z.string().optional(),
   // Loans
   loanPrincipal: z.string().optional(),
   loanRate: z.string().optional(),
@@ -109,6 +118,30 @@ function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?:
       if (f === null || f < 0) fieldErrors.minFloor = "Enter an amount, e.g. 1000.";
       else minPaymentFloor = f;
     }
+    // Part of what's owed may be an installment plan that's billed a month at a time.
+    let plan: InstallmentPlan | undefined;
+    if (v.hasPlan === "on" && sd.success) {
+      const monthly = v.planMonthly?.trim() ? parseAmount(v.planMonthly, v.currency) : null;
+      const left = Number(v.planLeft);
+      const exact = v.planExact?.trim() ? parseAmount(v.planExact, v.currency) : undefined;
+      if (monthly === null || monthly <= 0) fieldErrors.planMonthly = "Enter the monthly installment.";
+      if (!Number.isInteger(left) || left < 1 || left > 120) fieldErrors.planLeft = "How many are still to come? e.g. 9";
+      if (exact === null || (exact !== undefined && exact <= 0)) fieldErrors.planExact = "Enter an amount, or leave it empty.";
+      const owed = Math.abs(rawBalance ?? 0);
+      const toCome = exact ?? (monthly ?? 0) * (Number.isInteger(left) ? left : 0);
+      if (monthly && monthly > 0 && toCome > owed) fieldErrors.planExact = "That's more than you owe on the card. Check the amount you owe above.";
+      if (monthly && monthly > 0 && Number.isInteger(left) && left >= 1 && exact !== null && !fieldErrors.planExact) {
+        plan = planFromRemaining({
+          id: randomUUID(),
+          name: v.planName?.trim().slice(0, 60) || "Installment plan",
+          monthly,
+          left,
+          exactTotal: exact,
+          statementDay: sd.data,
+          asOf: v.openingDate,
+        });
+      }
+    }
     if (limit && sd.success && dd.success) {
       input.card = {
         creditLimit: limit,
@@ -117,6 +150,7 @@ function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?:
         ...(apr !== undefined ? { apr } : {}),
         ...(minPaymentPercent !== undefined ? { minPaymentPercent } : {}),
         ...(minPaymentFloor !== undefined ? { minPaymentFloor } : {}),
+        ...(plan ? { installments: [plan] } : {}),
       };
     }
   }
@@ -221,6 +255,11 @@ export async function updateAccountAction(id: string, _prev: FormState, form: Fo
   const simple = (t: string) => t === "bank" || t === "cash";
   if (input.type !== existing.type && !(simple(input.type) && simple(existing.type))) {
     return { fieldErrors: { type: "This kind of account can't be changed into another kind. Create a new account instead." } };
+  }
+  // Installment plans are managed on the card's page; editing the card keeps them.
+  if (input.card) {
+    if (existing.card?.installments?.length) input.card.installments = existing.card.installments;
+    else delete input.card.installments;
   }
   // Editing a deposit's details doesn't move money in again.
   if (input.fd && existing.fd) input.openingBalance = existing.openingBalance;

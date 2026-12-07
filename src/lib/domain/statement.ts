@@ -1,5 +1,6 @@
 import { addDays, makeDate, nextDayOfMonth, parts } from "./dates";
 import type { CardDetails } from "./types";
+import { unbilledInstallments } from "./installments";
 
 /** A dated change to a card's balance. Negative = a charge (you owe more), positive = a payment or refund. */
 export interface CardPosting {
@@ -61,8 +62,11 @@ export function statementFor(info: CardAccountInfo, postings: CardPosting[], sta
   const dueDate = dueDateFor(statementDate, info.card.dueDay);
   // Statement from before tracking started: if its due date was still ahead when you started,
   // assume what you owed then was billed; if it had already passed, it was settled before Looma.
+  // Installments that haven't reached a statement yet are owed, but not billed.
   const balance =
-    statementDate >= info.openingDate || dueDate >= info.openingDate ? Math.max(0, -balanceOn(info, postings, statementDate)) : 0;
+    statementDate >= info.openingDate || dueDate >= info.openingDate
+      ? Math.max(0, -balanceOn(info, postings, statementDate) - unbilledInstallments(info.card, statementDate))
+      : 0;
   const paidUntil = [dueDate, today].sort()[0];
   const paid = postings
     .filter((p) => p.amount > 0 && p.date > statementDate && p.date <= paidUntil && p.date >= info.openingDate)
@@ -92,11 +96,14 @@ export interface CardCycle {
 
 export function cardCycle(info: CardAccountInfo, postings: CardPosting[], today: string): CardCycle {
   const last = statementOnOrBefore(info.card.statementDay, today);
-  const unbilled = -postings.filter((p) => p.amount < 0 && p.date > last && p.date <= today).reduce((s, p) => s + p.amount, 0);
+  const nextStatementDate = makeDate(parts(last).y, parts(last).m + 1, info.card.statementDay);
+  const charges = -postings.filter((p) => p.amount < 0 && p.date > last && p.date <= today).reduce((s, p) => s + p.amount, 0);
+  // A purchase on an installment plan only puts one installment on the next bill; existing plans add their next one.
+  const planShift = unbilledInstallments(info.card, nextStatementDate) - unbilledInstallments(info.card, last);
   return {
     current: statementFor(info, postings, last, today),
-    unbilled,
-    nextStatementDate: makeDate(parts(last).y, parts(last).m + 1, info.card.statementDay),
+    unbilled: Math.max(0, charges - planShift),
+    nextStatementDate,
   };
 }
 

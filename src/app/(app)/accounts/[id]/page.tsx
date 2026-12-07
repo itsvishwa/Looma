@@ -6,7 +6,8 @@ import { listTransactions } from "@/lib/server/transactions";
 import { cardStatements } from "@/lib/server/cards";
 import { reconcileAction } from "@/app/actions/accounts";
 import { summarizeCard, estimateMonthlyInterest } from "@/lib/domain/card";
-import { formatDate, relativeDays } from "@/lib/domain/dates";
+import { addDays, formatDate, relativeDays } from "@/lib/domain/dates";
+import { planStatus, unbilledInstallments } from "@/lib/domain/installments";
 import { formatMoney } from "@/lib/money";
 import { ACCOUNT_TYPE_LABEL } from "@/lib/domain/types";
 import { Card, Dot, EmptyState, LinkButton, Money, Notice, Progress, SectionTitle, cn, BackLink } from "@/components/ui";
@@ -16,7 +17,8 @@ import { fdStatus } from "@/lib/domain/fd";
 import { loanInterestPaid } from "@/lib/server/transactions";
 import { PrepayCalculator } from "./loan-widgets";
 import { MaturedActions } from "./fd-widgets";
-import type { AccountWithBalance } from "@/lib/domain/types";
+import { AddPlanForm, PlanActions } from "./installment-widgets";
+import type { AccountWithBalance, InstallmentPlan } from "@/lib/domain/types";
 import { Term } from "@/components/term";
 import { TransactionList } from "@/components/transaction-list";
 import { ReconcileForm } from "@/components/reconcile-form";
@@ -37,6 +39,8 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const isLoan = account.type === "loan";
   const owed = Math.max(0, -account.balance);
   const card = account.card ? summarizeCard(account.balance, account.card, ctx.today) : null;
+  // Owed on installment plans but not billed yet: no interest on that part if each bill is paid.
+  const onPlans = account.card ? unbilledInstallments(account.card, ctx.today) : 0;
   const base = ctx.settings.baseCurrency;
   const reconcile = reconcileAction.bind(null, id);
 
@@ -105,11 +109,11 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             <Stat label={<Term id="credit-limit" />} value={formatMoney(account.card.creditLimit, account.currency)} />
           </div>
           {statements && <StatementPanel s={statements.cycle.current} currency={account.currency} today={ctx.today} />}
-          {account.card.apr && card.owed > 0 ? (
+          {account.card.apr && card.owed - onPlans > 0 ? (
             <Notice tone="warn">
               If this isn&apos;t paid in full by the due date, the{" "}
               <Term id="estimated-interest">interest</Term> would be roughly{" "}
-              <strong>{formatMoney(estimateMonthlyInterest(card.owed, account.card.apr), account.currency)}</strong> a month at {account.card.apr}%{" "}
+              <strong>{formatMoney(estimateMonthlyInterest(card.owed - onPlans, account.card.apr), account.currency)}</strong> a month at {account.card.apr}%{" "}
               <Term id="apr">APR</Term>.
             </Notice>
           ) : null}
@@ -119,6 +123,17 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             </LinkButton>
           )}
         </Card>
+      )}
+
+      {card && account.card && (
+        <InstallmentsPanel
+          accountId={id}
+          plans={account.card.installments ?? []}
+          statementDay={account.card.statementDay}
+          currency={account.currency}
+          today={ctx.today}
+          trackedSince={account.openingDate}
+        />
       )}
 
       {account.loan && <LoanPanel account={account} interestPaid={interestPaid} today={ctx.today} payFrom={account.loan.payFromAccountId} />}
@@ -419,5 +434,76 @@ function FdPanel({ account, today, payoutOptions }: { account: AccountWithBalanc
         </p>
       )}
     </Card>
+  );
+}
+
+/** Purchases being paid off a month at a time on this card. */
+function InstallmentsPanel({
+  accountId,
+  plans,
+  statementDay,
+  currency,
+  today,
+  trackedSince,
+}: {
+  accountId: string;
+  plans: InstallmentPlan[];
+  statementDay: number;
+  currency: string;
+  today: string;
+  trackedSince: string;
+}) {
+  const rows = plans.map((p) => ({ p, s: planStatus(p, statementDay, today) })).filter(({ p, s }) => !s.done || !p.closedOn || p.closedOn >= addDays(today, -60));
+  const active = rows.filter((r) => !r.s.done);
+  const toCome = active.reduce((sum, r) => sum + r.s.unbilled, 0);
+  return (
+    <section className="mb-8">
+      <SectionTitle>
+        <Term id="installment-plan">Installment plans</Term>
+      </SectionTitle>
+      <Card className="flex flex-col gap-4">
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">
+            Bought something on this card to pay off monthly? Add it here, so each statement only counts that month&apos;s installment.
+          </p>
+        ) : (
+          <>
+            {active.length > 0 && (
+              <p className="text-sm text-muted">
+                <strong className="text-ink">{formatMoney(toCome, currency)}</strong> of what you owe isn&apos;t billed yet. It&apos;s added to your statements a month at a time.
+              </p>
+            )}
+            <ul className="flex flex-col divide-y divide-line">
+              {rows.map(({ p, s }) => (
+                <li key={p.id} className="flex flex-col gap-2 py-3 first:pt-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate font-medium">{p.name}</span>
+                    <span className="shrink-0 text-sm tabular-nums">
+                      {s.done ? (
+                        <span className="text-positive">{p.closedOn ? "Settled ✓" : "Paid off ✓"}</span>
+                      ) : (
+                        <>
+                          {formatMoney(s.next!.amount, currency)} <span className="text-muted">a month</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <Progress value={(s.billed / p.months) * 100} tone="calm" />
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
+                    <span>
+                      {s.done
+                        ? `${p.months} installments`
+                        : `${s.billed} of ${p.months} billed · ${formatMoney(s.unbilled, currency)} still to come · next on the ${formatDate(s.next!.date)} statement`}
+                    </span>
+                    {!s.done && <PlanActions accountId={accountId} planId={p.id} name={p.name} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <AddPlanForm accountId={accountId} currency={currency} today={today} trackedSince={trackedSince} />
+      </Card>
+    </section>
   );
 }

@@ -2,6 +2,17 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.1.0] - 2026-12-07
+
+### Added
+- **Installment plans on credit cards** (e.g. a phone over 12 months). The whole amount still counts as owed, so your available credit and net worth stay right, but each statement only bills one installment.
+  - When adding a card, tick "Part of this is on an installment plan" and enter the monthly installment and how many are still to come, plus the exact amount left if your bank rounds the last one. A live hint shows what your latest statement should be, so you can check it against your bill.
+  - On the card's page: see each plan's progress, what's still to come and when the next installment is billed; add a new purchase (optionally recording it on the card); mark a plan as settled early; or remove one added by mistake.
+
+### Fixed
+- A card's statement, what's left to pay, the dues on Home and the cash-flow forecast counted installments that weren't billed yet. For example, Rs 380,660 owed with Rs 324,795 still on a plan showed the full amount as due instead of the Rs 55,865 on the bill.
+- The card's interest estimate leaves out installments that aren't billed yet.
+
 ## [3.0.1] - 2026-12-07
 
 A full UI review: spacing, sizes, colours and motion made consistent across every page, on desktop and phone, light and dark.
@@ -105,6 +116,7 @@ A full UI review: spacing, sizes, colours and motion made consistent across ever
 - CSV and JSON export.
 - Installable PWA.
 
+[3.1.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.0
 [3.0.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.1
 [3.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.0
 [2.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v2.0.0
