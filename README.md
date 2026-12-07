@@ -1,23 +1,197 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/brand/looma-cairn-lockup-dark.svg">
-    <img src="public/brand/looma-cairn-lockup-light.svg" alt="Looma" width="320">
-  </picture>
-</p>
+<div align="center">
 
-**Calm, private money tracking.** Looma is a soft, minimal personal finance app you host yourself.
-It covers bank accounts, credit cards and cash in any currency, logs a transaction in a few taps,
-and explains every money word in plain English (look for the **(?)**).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/looma-cairn-lockup-dark.svg">
+  <img src="public/brand/looma-cairn-lockup-light.svg" alt="Looma" width="300">
+</picture>
 
-- **Your data, your database.** Each copy of Looma belongs to one person and talks only to *your* MongoDB.
-- **Free to run.** Vercel free tier + MongoDB Atlas free tier (M0).
-- **Installable** on your phone and laptop as an app (PWA).
+### Calm, private money tracking. Hosted by you.
 
-> Status: Phase 1 (core). See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) for the roadmap.
+A soft, minimal personal finance app for your bank accounts, cards and cash, in any currency.<br>
+It runs on your own free database and explains every money word in plain English.
 
-## Run it locally
+<br>
 
-Requirements: Node 20+, pnpm, and Docker (for a local MongoDB).
+<a href="#deploy-your-own-free"><img alt="Deploy free" src="https://img.shields.io/badge/deploy-free-5E8C7E?style=for-the-badge&labelColor=2F3437"></a>
+<img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20data-5E8C7E?style=for-the-badge&labelColor=2F3437">
+<img alt="PWA" src="https://img.shields.io/badge/install-phone%20%26%20laptop-5E8C7E?style=for-the-badge&labelColor=2F3437">
+
+<img alt="Next.js" src="https://img.shields.io/badge/Next.js_16-141617?style=flat-square&logo=nextdotjs&logoColor=white">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-141617?style=flat-square&logo=typescript&logoColor=8DB8A9">
+<img alt="MongoDB" src="https://img.shields.io/badge/MongoDB_Atlas-141617?style=flat-square&logo=mongodb&logoColor=8DB8A9">
+<img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_v4-141617?style=flat-square&logo=tailwindcss&logoColor=8DB8A9">
+<img alt="No tracking" src="https://img.shields.io/badge/tracking-none-141617?style=flat-square">
+<a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-141617?style=flat-square"></a>
+
+<br><br>
+
+[**Features**](#-why-looma) &nbsp;·&nbsp; [**Screenshots**](#-a-closer-look) &nbsp;·&nbsp; [**Privacy**](#-your-money-stays-yours) &nbsp;·&nbsp; [**Deploy**](#deploy-your-own-free) &nbsp;·&nbsp; [**Roadmap**](#-roadmap)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" alt="Looma on a laptop and a phone, showing the home screen with net worth, this month's spending and recent transactions" width="100%">
+</picture>
+
+</div>
+
+<br>
+
+> [!NOTE]
+> Looma replaced a spreadsheet. It's built for one person who wants to know where their money is
+> **without it feeling like work**: no ads, no bank logins, no upsells. Just your numbers in a quiet space.
+
+<br>
+
+## 🌿 Why Looma
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/images/feature-quick-add.png" alt="The quick-add sheet: an amount, a category and an account picked in a few taps" width="100%">
+
+### Log it in seconds
+Type the amount, tap a category, done. Looma remembers your usual accounts and payees,
+so most entries take **three taps**. Spending, income and transfers each have their own simple flow.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/images/feature-explainers.png" alt="A small (?) next to 'Statement date' opened into a plain-English explanation" width="100%">
+
+### Every money word, explained
+See a **(?)** next to *APR*, *statement date* or *net worth*? Tap it for a one-line explanation in
+everyday English, with an example. There's a full glossary too. No finance degree needed.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/images/feature-cards.png" alt="A credit card account showing amount owed, credit limit used and next due date" width="100%">
+
+### Credit cards, handled properly
+Track what you owe, how much of your limit you're using, and when the bill is due.
+Spending counts **when you swipe**, and paying the bill is a transfer, so nothing is counted twice.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/images/feature-currencies.png" alt="Accounts in LKR, USD and EUR adding up to one total in the home currency" width="100%">
+
+### Any currency, one clear total
+Keep accounts in LKR, USD, EUR or any of 160+ currencies. Looma converts at daily rates
+(or yours, set by hand) and shows **one calm total** in your home currency.
+
+</td>
+</tr>
+</table>
+
+<br>
+
+## ✨ A closer look
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-dashboard-dark.png">
+  <img src="docs/images/screen-dashboard-light.png" alt="The Looma dashboard on desktop" width="100%">
+</picture>
+
+<sub><b>Home:</b> net worth, this month at a glance, where the money went, and what's coming up.</sub>
+
+<br><br>
+
+<img src="docs/images/screens-mobile.png" alt="Three phone screens: accounts, transactions and quick add" width="100%">
+
+<sub><b>On your phone:</b> install it from the browser and it opens like any other app.</sub>
+
+</div>
+
+<br>
+
+<table>
+<tr>
+<td align="center" width="33%">🌗<br><b>Light & dark</b><br><sub>Follows your device, or pick one.</sub></td>
+<td align="center" width="33%">⚖️<br><b>Reconcile</b><br><sub>Match a balance to your bank app in one step.</sub></td>
+<td align="center" width="33%">📤<br><b>Export anytime</b><br><sub>Full JSON backup or CSV. It's your data.</sub></td>
+</tr>
+<tr>
+<td align="center">🏷️<br><b>Your categories</b><br><sub>Sensible defaults, fully editable.</sub></td>
+<td align="center">📱<br><b>Installable</b><br><sub>A PWA for phone and laptop.</sub></td>
+<td align="center">♿<br><b>Gentle by design</b><br><sub>Keyboard friendly, reduced-motion aware.</sub></td>
+</tr>
+</table>
+
+<br>
+
+## 🔒 Your money stays yours
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/privacy-dark.png">
+  <img src="docs/images/privacy-light.png" alt="Diagram: your phone and laptop connect to your own Vercel app, which talks only to your own MongoDB database. There is no Looma server in between." width="90%">
+</picture>
+</div>
+
+<br>
+
+There is no Looma company server and no account to sign up for. **Each copy of Looma belongs to one person**
+and talks only to *their* database.
+
+| | |
+|---|---|
+| 🗄️ **Your database** | Everything lives in your MongoDB (Atlas free tier works great). |
+| 🙈 **No tracking** | No analytics, telemetry or third-party scripts. |
+| 🌐 **One outside call** | A once-a-day fetch of *public* exchange rates (open.er-api.com). None of your data is sent. Or set rates by hand. |
+| 🔐 **Locked down** | bcrypt-hashed password, signed HTTP-only session, login throttling, "sign out other devices". |
+| 🕶️ **Unlisted** | `robots.txt`, meta tags and an `X-Robots-Tag` header keep your address out of search engines. |
+
+<br>
+
+## 🚀 Get started
+
+### Deploy your own (free)
+
+Looma runs comfortably on the **Vercel free tier** with a **MongoDB Atlas free (M0)** cluster.
+
+> [!TIP]
+> **Deploy from a private repo.** If you connect a *public* repo to Vercel, GitHub shows your deployment URL
+> in the repo's "Deployments" sidebar and on commit checks. Push this code to a **private** repo
+> (e.g. `looma-personal`) and connect *that* one. See [Keeping your instance private](#keeping-your-instance-private).
+
+1. **Database.** Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas).
+   - *Database Access*: add a user.
+   - *Network Access*: allow `0.0.0.0/0`. Vercel has no fixed IPs; your password-protected user is the gate.
+   - Copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
+2. **App.** Import your repo on [Vercel](https://vercel.com/new) and set:
+
+   | Variable | Value |
+   |---|---|
+   | `MONGODB_URI` | your Atlas connection string |
+   | `SESSION_SECRET` | a long random string (`openssl rand -base64 32`) |
+   | `SETUP_CODE` | *(recommended)* any secret phrase. First-time setup asks for it, so nobody else can claim your fresh deployment. |
+
+3. **Open it.** Finish the short setup (home currency + password), then on your phone use
+   **Share → Add to Home Screen** (iOS) or **Install app** (Android / Chrome).
+
+### Keeping your instance private
+
+```bash
+gh repo create looma-personal --private
+git remote add personal https://github.com/<you>/looma-personal.git
+git push personal main
+```
+
+- In Vercel, import **`looma-personal`** (not the public repo) and set the variables for **Production only**.
+- In Vercel → Settings → Git, consider turning off preview deployments so branches don't get public URLs wired to your database.
+- To update later: `git pull origin main && git push personal main`.
+
+### Run it locally
+
+Needs Node 20+, pnpm and Docker (for a local MongoDB).
 
 ```bash
 pnpm install
@@ -26,59 +200,33 @@ cp .env.example .env.local        # then set SESSION_SECRET (openssl rand -base6
 pnpm dev                          # http://localhost:3000
 ```
 
-The first visit opens a short setup: choose your home currency and a password. That's it.
+<br>
 
-## Deploy your own (free)
+## 🧮 How money is counted
 
-> **Tip: deploy from a private repo.** If you connect a *public* repo to Vercel, GitHub shows your deployment URL
-> in the repo's "Deployments" sidebar and on commit checks. Create a **private** repo (e.g. `looma-personal`),
-> push this code to it, and connect *that* one to Vercel. See [Keeping your instance private](#keeping-your-instance-private).
+Looma is careful with numbers so you don't have to be.
 
-1. **Database:** create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas) → *Database Access*: add a user →
-   *Network Access*: allow `0.0.0.0/0` (Vercel has no fixed IPs; your password-protected user is the gate) →
-   copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
-2. **App:** import this repo on [Vercel](https://vercel.com/new) and set these environment variables:
+- **No rounding drift.** Amounts are stored as whole minor units (cents), never floating-point.
+- **No double counting.** Card spending counts when you swipe. Paying the card bill is a *transfer*.
+- **Stable history.** Each transaction also stores its value in your home currency at that day's rate,
+  so last month's totals don't shift when exchange rates move.
 
-   | Variable | Value |
-   |---|---|
-   | `MONGODB_URI` | your Atlas connection string |
-   | `SESSION_SECRET` | a long random string (`openssl rand -base64 32`) |
-   | `SETUP_CODE` | *(recommended)* any secret phrase; first-time setup asks for it so nobody else can claim your fresh deployment |
+<br>
 
-3. Open your deployment, finish setup, then on your phone use **Share → Add to Home Screen** (iOS) or **Install app** (Android/Chrome).
+## 🗺️ Roadmap
 
-## Keeping your instance private
+- [x] **Phase 1: Core.** Setup, accounts (bank, cash, credit card), quick add, transfers, categories,
+      multi-currency with daily rates, dashboard, plain-English explainers, export, installable app.
+- [ ] **Phase 2: Automation.** Recurring entries, rules, CSV/Excel import with templates, budgets, card statement cycles and dues.
+- [ ] **Phase 3: Full picture.** Loans and FDs, money lent and borrowed, goals, cash-flow forecast,
+      net-worth history, PDF import (opt-in AI), reminders.
+- [ ] **Later.** Split transactions, tags, receipt photos, offline quick add, investments.
 
-1. Create a private repo and add it as a second remote:
-   ```bash
-   gh repo create looma-personal --private
-   git remote add personal https://github.com/<you>/looma-personal.git
-   git push personal main
-   ```
-2. In Vercel, import **`looma-personal`** (not the public repo) and set the environment variables above for
-   **Production only**.
-3. In Vercel → Settings → Git, consider turning off preview deployments so branches don't get their own public URLs
-   wired to your database.
-4. To update your instance with new Looma changes: `git pull origin main && git push personal main`.
+The full spec and decisions log live in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
-Looma also tells search engines not to index it (`robots.txt`, meta tags and an `X-Robots-Tag` header), so your
-address won't show up in search results even if it leaks.
+<br>
 
-## Privacy & security
-
-- Everything is stored in your database. Looma has no analytics, telemetry or third-party scripts.
-- The only outside request is a once-a-day fetch of **public** exchange rates (open.er-api.com). None of your data is sent.
-  You can also set rates by hand in Settings.
-- Password hashed with bcrypt; signed, HTTP-only session cookie; login throttling; "sign out other devices".
-- **Export everything** (JSON backup or CSV) from Settings at any time.
-
-## How money is counted
-
-- Amounts are stored as integer minor units (cents), never floats.
-- Spending is counted **when you use the card**. Paying the card bill is a *transfer*, so purchases are never counted twice.
-- Each transaction also stores its value in your home currency at that day's rate, so monthly totals stay stable.
-
-## Development
+## 🛠️ Development
 
 ```bash
 pnpm test        # unit + database integration tests (in-memory MongoDB)
@@ -86,12 +234,39 @@ pnpm typecheck
 pnpm lint
 ```
 
-Code map:
+<details>
+<summary><b>Code map</b></summary>
+
+<br>
 
 | Path | What |
 |---|---|
 | `src/lib/domain/` | Pure finance logic (postings, card maths, FX, dates). Heavily tested. |
 | `src/lib/server/` | Database access: accounts, transactions, categories, FX cache, auth |
 | `src/lib/glossary.ts` | Every "(?)" explanation. Improvements and translations welcome. |
-| `src/components/` | UI: quick-add, `<Term>` explainer, lists, forms |
+| `src/components/` | UI: quick add, `<Term>` explainer, picker, lists, forms, loader |
 | `src/app/` | Pages (Next.js App Router) and server actions |
+| `public/brand/` | The Cairn logo in every size and theme |
+
+</details>
+
+### Contributing
+
+Ideas, bug reports and pull requests are welcome. A great first contribution is improving a
+plain-English explanation in [`src/lib/glossary.ts`](src/lib/glossary.ts): if a word confused you, it confuses others too.
+
+<br>
+
+## 📄 License
+
+[MIT](LICENSE). Use it, change it, host it for yourself.
+
+<br>
+
+<div align="center">
+
+<img src="public/brand/looma-cairn-icon-192.png" alt="" width="40">
+
+<sub>Three stones, carefully stacked. Made for calm.</sub>
+
+</div>
