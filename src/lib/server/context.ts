@@ -3,19 +3,27 @@ import { cache } from "react";
 import { requireOwner } from "./auth";
 import { accountsWithBalances } from "./accounts";
 import { listCategories } from "./categories";
+import { processDueRecurring } from "./recurring";
 import { todayIn } from "@/lib/domain/dates";
 import type { AccountWithBalance, Category } from "@/lib/domain/types";
 
 /** Everything most pages need, loaded once per request. */
 export const loadContext = cache(async () => {
   const settings = await requireOwner();
+  const today = todayIn(settings.timeZone);
+  // Post any automatic repeating items that came due since the last visit (before balances are read).
+  try {
+    await processDueRecurring(settings, today);
+  } catch (e) {
+    console.error("Recurring catch-up failed", e);
+  }
   const [{ accounts, missingRates }, categories] = await Promise.all([
     accountsWithBalances(settings, { includeArchived: true }),
     listCategories({ includeArchived: true }),
   ]);
   return {
     settings,
-    today: todayIn(settings.timeZone),
+    today,
     /** Active (non-archived) accounts. */
     accounts: accounts.filter((a) => !a.archived),
     allAccounts: accounts,

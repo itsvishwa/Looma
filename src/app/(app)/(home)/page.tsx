@@ -3,7 +3,12 @@ import { CalendarClock, ChevronRight } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { incomeExpense, listTransactions, spendByCategory } from "@/lib/server/transactions";
 import { snapshot } from "@/lib/domain/summary";
-import { summarizeCard } from "@/lib/domain/card";
+import { cardStatements } from "@/lib/server/cards";
+import { listRecurring, waitingForConfirmation } from "@/lib/server/recurring";
+import { budgetOverview } from "@/lib/server/budgets";
+import { datesUntil } from "@/lib/domain/recurring";
+import { recurringLabel } from "@/lib/recurring-label";
+import { ConfirmOccurrence } from "@/components/plan-widgets";
 import { addDays, addMonths, daysBetween, formatDate, monthEnd, monthStart, parts, relativeDays } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/money";
 import { Card, EmptyState, LinkButton, Money, Notice, SectionTitle, cn } from "@/components/ui";
@@ -45,20 +50,61 @@ export default async function Dashboard() {
   // Compare with the same number of days into last month, so early-month numbers aren't alarming.
   const lastSameDay = [addDays(lastStart, dayOfMonth - 1), monthEnd(lastStart)].sort()[0];
 
-  const [snap, thisMonth, lastMonth, spend, recent] = await Promise.all([
+  const horizon = addDays(today, 30);
+  const [snap, thisMonth, lastMonth, spend, recent, cards, repeating, waiting, budgets] = await Promise.all([
     Promise.resolve(snapshot(accounts)),
     incomeExpense(thisStart, monthEnd(today)),
     incomeExpense(lastStart, lastSameDay),
     spendByCategory(thisStart, monthEnd(today)),
     listTransactions({}, { limit: 6 }),
+    Promise.all(accounts.filter((a) => a.type === "credit_card" && a.card).map(async (a) => ({ a, s: await cardStatements(a, today, 0) }))),
+    listRecurring(),
+    waitingForConfirmation(today),
+    budgetOverview(today.slice(0, 7)),
   ]);
 
-  // Upcoming in the next 30 days (phase 1: card dues).
-  const upcoming = accounts
-    .filter((a) => a.type === "credit_card" && a.card)
-    .map((a) => ({ a, s: summarizeCard(a.balance, a.card!, today) }))
-    .filter(({ s }) => s.owed > 0 && daysBetween(today, s.nextDue) <= 30)
-    .sort((x, y) => x.s.nextDue.localeCompare(y.s.nextDue));
+  // Coming up in the next 30 days: card statement dues (and anything overdue), plus repeating items.
+  type Upcoming = { key: string; date: string; href: string; icon: React.ReactNode; urgent: boolean; title: string; sub: string; minor: number; currency: string; income?: boolean };
+  const upcoming: Upcoming[] = [];
+  for (const { a, s } of cards) {
+    const st = s?.cycle.current;
+    if (!st || st.remaining <= 0 || st.dueDate > horizon) continue;
+    const days = daysBetween(today, st.dueDate);
+    const late = days < 0;
+    upcoming.push({
+      key: `card-${a.id}`,
+      date: st.dueDate,
+      href: `/accounts/${a.id}`,
+      icon: <CalendarClock size={18} />,
+      urgent: days <= 3,
+      title: a.name,
+      sub: late ? `Was due ${relativeDays(st.dueDate, today)}` : days === 0 ? "Due today" : `Due ${relativeDays(st.dueDate, today)}`,
+      minor: st.remaining,
+      currency: a.currency,
+    });
+  }
+  for (const item of repeating) {
+    if (item.paused || !item.nextDate) continue;
+    const l = recurringLabel(item, ctx);
+    for (const date of datesUntil(item.schedule, item.count, horizon, 5)) {
+      if (date < today || (item.mode === "confirm" && date === today)) continue;
+      upcoming.push({
+        key: `rec-${item.id}-${date}`,
+        date,
+        href: `/plan/recurring/${item.id}`,
+        icon: <span className="text-lg">{l.icon}</span>,
+        urgent: false,
+        title: l.title,
+        sub: `${date === today ? "Today" : relativeDays(date, today)}${item.mode === "confirm" ? " · asks first" : ""}`,
+        minor: item.amount,
+        currency: l.account?.currency ?? base,
+        income: item.kind === "income",
+      });
+    }
+  }
+  upcoming.sort((x, y) => x.date.localeCompare(y.date));
+  const shownUpcoming = upcoming.slice(0, 8);
+  const budgetNudges = budgets.rows.filter((r) => r.status.level !== "calm");
 
   const spendTotal = spend.reduce((s, r) => s + r.total, 0);
   const topSpend = spend.slice(0, 5);
@@ -116,6 +162,30 @@ export default async function Dashboard() {
         />
       </div>
 
+      {waiting.length > 0 && (
+        <section>
+          <SectionTitle>Waiting for your OK</SectionTitle>
+          <Card className="flex flex-col divide-y divide-line p-2">
+            {waiting.map((w) => {
+              const l = recurringLabel(w, ctx);
+              return (
+                <ConfirmOccurrence
+                  key={w.id}
+                  id={w.id}
+                  date={w.nextDate!}
+                  today={today}
+                  title={l.title}
+                  subtitle={l.account?.name ?? ""}
+                  icon={l.icon}
+                  amount={w.amount}
+                  currency={l.account?.currency ?? base}
+                />
+              );
+            })}
+          </Card>
+        </section>
+      )}
+
       {/* Upcoming */}
       <section>
         <SectionTitle>Coming up</SectionTitle>
@@ -123,31 +193,26 @@ export default async function Dashboard() {
           <p className="px-1 text-sm text-muted">Nothing due in the next 30 days. Enjoy the quiet. 🍃</p>
         ) : (
           <Card className="flex flex-col p-2">
-            {upcoming.map(({ a, s }) => {
-              const days = daysBetween(today, s.nextDue);
-              return (
-                <Link key={a.id} href={`/accounts/${a.id}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-surface-2">
-                  <span
-                    className={cn(
-                      "flex size-10 shrink-0 items-center justify-center rounded-full",
-                      days <= 3 ? "bg-warn-soft text-warn" : "bg-surface-2 text-muted",
-                    )}
-                  >
-                    <CalendarClock size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{a.name}</span>
-                    <span className="block truncate text-sm text-muted">
-                      {days === 0 ? "Due today" : `Due ${relativeDays(s.nextDue, today)}`}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end">
-                    <Money minor={s.owed} currency={a.currency} tone="plain" className="whitespace-nowrap font-medium" />
-                    <span className="text-sm text-muted">{formatDate(s.nextDue)}</span>
-                  </span>
-                </Link>
-              );
-            })}
+            {shownUpcoming.map((u) => (
+              <Link key={u.key} href={u.href} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-surface-2">
+                <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", u.urgent ? "bg-warn-soft text-warn" : "bg-surface-2 text-muted")}>
+                  {u.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{u.title}</span>
+                  <span className={cn("block truncate text-sm", u.date < today ? "text-negative" : "text-muted")}>{u.sub}</span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end">
+                  <Money minor={u.minor} currency={u.currency} tone={u.income ? "positive" : "plain"} className="whitespace-nowrap font-medium" />
+                  <span className="text-sm text-muted">{formatDate(u.date)}</span>
+                </span>
+              </Link>
+            ))}
+            {upcoming.length > shownUpcoming.length && (
+              <Link href="/plan#recurring" className="px-3 py-2 text-sm text-muted hover:text-ink">
+                and {upcoming.length - shownUpcoming.length} more
+              </Link>
+            )}
           </Card>
         )}
       </section>
@@ -206,6 +271,29 @@ export default async function Dashboard() {
             </div>
           ) : (
             <p className="text-sm text-muted">No spending logged this month yet.</p>
+          )}
+
+          {budgetNudges.length > 0 && (
+            <div className="flex flex-col gap-1 border-t border-line pt-4">
+              {budgetNudges.map(({ budget, status }) => {
+                const cat = ctx.categoriesById[budget.categoryId];
+                return (
+                  <Link key={budget.id} href="/plan#budgets" className="-mx-1.5 flex items-center justify-between gap-3 rounded-xl px-1.5 py-1 text-sm hover:bg-surface-2">
+                    <span className="truncate">
+                      {cat ? `${cat.icon} ${cat.name}` : "Budget"} <span className="text-muted">budget</span>
+                    </span>
+                    <span className={cn("shrink-0", status.level === "over" ? "text-negative" : "text-warn")}>
+                      {status.level === "over" ? `${formatMoney(-status.left, base)} over` : `${Math.round(status.percent)}% used`}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          {budgets.rows.length > 0 && budgetNudges.length === 0 && (
+            <Link href="/plan#budgets" className="border-t border-line pt-4 text-sm text-muted hover:text-ink">
+              All {budgets.rows.length} budgets on track 🌿
+            </Link>
           )}
         </Card>
       </section>

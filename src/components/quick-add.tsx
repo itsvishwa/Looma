@@ -4,7 +4,8 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, Delete, X } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
-import type { Category, TxKind } from "@/lib/domain/types";
+import type { Category, Rule, TxKind } from "@/lib/domain/types";
+import { applyRules } from "@/lib/domain/rules";
 import { addDays, friendlyDate } from "@/lib/domain/dates";
 import { currencyDecimals, formatMoney, parseAmount, toDecimalString } from "@/lib/money";
 import { Button, FormError, Input, cn } from "./ui";
@@ -55,6 +56,7 @@ export function QuickAdd({
   returnTo,
   editing,
   footer,
+  rules = [],
 }: {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   accounts: QAAccount[];
@@ -66,6 +68,8 @@ export function QuickAdd({
   returnTo: string;
   editing?: boolean;
   footer?: React.ReactNode;
+  /** Your rules: they suggest a category as you type the payee. */
+  rules?: Rule[];
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [kind, setKind] = useState<Kind>(initial.kind);
@@ -80,6 +84,8 @@ export function QuickAdd({
   const [toAmount, setToAmount] = useState(initial.toAmount ?? "");
   const [categoryId, setCategoryId] = useState(initial.categoryId ?? "");
   const [payee, setPayee] = useState(initial.payee ?? "");
+  // Once you pick a category yourself, rules stop suggesting one.
+  const [catByRule, setCatByRule] = useState(false);
   const [note, setNote] = useState(initial.note ?? "");
   const [date, setDate] = useState(initial.date);
   const [showDetails, setShowDetails] = useState(Boolean(initial.note) || initial.date !== today);
@@ -102,6 +108,7 @@ export function QuickAdd({
     setPayee("");
     setNote("");
     setCategoryId("");
+    setCatByRule(false);
     setFlash(state.message ?? "Saved");
   }
   useEffect(() => {
@@ -128,7 +135,10 @@ export function QuickAdd({
 
   function applyPayee(p: QAPayee) {
     setPayee(p.payee);
-    if (p.categoryId && categories.some((c) => c.id === p.categoryId)) setCategoryId(p.categoryId);
+    if (p.categoryId && categories.some((c) => c.id === p.categoryId)) {
+      setCategoryId(p.categoryId);
+      setCatByRule(false);
+    }
     if (accounts.some((a) => a.id === p.accountId)) setAccountId(p.accountId);
     if (!amount) {
       const acc = accounts.find((a) => a.id === p.accountId);
@@ -351,7 +361,10 @@ export function QuickAdd({
                   key={c.id}
                   type="button"
                   aria-pressed={categoryId === c.id}
-                  onClick={() => setCategoryId(categoryId === c.id ? "" : c.id)}
+                  onClick={() => {
+                    setCategoryId(categoryId === c.id ? "" : c.id);
+                    setCatByRule(false);
+                  }}
                   className={cn(
                     "flex flex-col items-center gap-1 rounded-2xl border px-1 py-2.5 text-center transition-colors",
                     categoryId === c.id ? "border-accent bg-accent-soft" : "border-transparent bg-surface hover:bg-surface-2",
@@ -374,7 +387,19 @@ export function QuickAdd({
             id="payee"
             name="payee"
             value={payee}
-            onChange={(e) => setPayee(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPayee(v);
+              if (kind === "transfer" || (categoryId && !catByRule)) return;
+              const hit = applyRules(rules, { text: v, kind, amount: parsed ?? undefined });
+              if (hit.categoryId && categories.some((c) => c.id === hit.categoryId)) {
+                setCategoryId(hit.categoryId);
+                setCatByRule(true);
+              } else if (catByRule) {
+                setCategoryId("");
+                setCatByRule(false);
+              }
+            }}
             placeholder={kind === "income" ? "e.g. Employer" : kind === "transfer" ? "e.g. Card bill" : "e.g. Keells, Uber"}
             autoComplete="off"
             maxLength={80}

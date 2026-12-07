@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Download } from "lucide-react";
+import { ChevronRight, Download, Upload } from "lucide-react";
 import { cookies } from "next/headers";
 import { loadContext } from "@/lib/server/context";
 import { fxLastUpdated, rateTable } from "@/lib/server/fx";
@@ -61,6 +61,17 @@ export default async function SettingsPage() {
               {ctx.categories.length} <ChevronRight size={16} />
             </span>
           </Link>
+          <Link href="/settings/rules" className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-surface-2">
+            <span>
+              Rules
+              <span className="block text-sm text-muted">Fill in categories and tidy names automatically</span>
+            </span>
+            <ChevronRight size={16} className="text-muted" />
+          </Link>
+          <Link href="/plan" className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-surface-2">
+            <span>Budgets and repeating items</span>
+            <ChevronRight size={16} className="text-muted" />
+          </Link>
           <Link href="/glossary" className="flex items-center justify-between rounded-2xl px-3 py-3 hover:bg-surface-2">
             <span>Money words explained</span>
             <ChevronRight size={16} className="text-muted" />
@@ -108,6 +119,9 @@ export default async function SettingsPage() {
             <a href="/api/export?format=csv" className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm hover:bg-line">
               <Download size={16} /> Transactions (CSV)
             </a>
+            <Link href="/import" className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm hover:bg-line">
+              <Upload size={16} /> Import a bank statement
+            </Link>
           </div>
         </Card>
       </section>

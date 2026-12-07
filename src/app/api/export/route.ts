@@ -5,6 +5,7 @@ import { getOwnerDoc, publicSettings } from "@/lib/server/settings";
 import { listAccounts } from "@/lib/server/accounts";
 import { listCategories } from "@/lib/server/categories";
 import { exportAllTransactions } from "@/lib/server/transactions";
+import { exportAutomation } from "@/lib/server/imports";
 import { toDecimalString } from "@/lib/money";
 
 function csvCell(v: unknown): string {
@@ -20,10 +21,11 @@ export async function GET(request: NextRequest) {
   if (!owner || !session || session.sv !== owner.sessionVersion) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
-  const [accounts, categories, transactions] = await Promise.all([
+  const [accounts, categories, transactions, automation] = await Promise.all([
     listAccounts({ includeArchived: true }),
     listCategories({ includeArchived: true }),
     exportAllTransactions(),
+    exportAutomation(),
   ]);
   const stamp = new Date().toISOString().slice(0, 10);
 
@@ -61,13 +63,14 @@ export async function GET(request: NextRequest) {
 
   const backup = {
     app: "looma",
-    format: 1,
+    format: 2,
     exportedAt: new Date().toISOString(),
     settings: publicSettings(owner),
     note: "Amounts are integer minor units (e.g. cents) of the given currency.",
     accounts,
     categories,
     transactions,
+    ...automation,
   };
   return new NextResponse(JSON.stringify(backup, null, 2), {
     headers: {

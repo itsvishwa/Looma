@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { FileUp, Search } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { listTransactions, type TxFilter } from "@/lib/server/transactions";
 import { monthEnd, monthStart } from "@/lib/domain/dates";
@@ -21,26 +21,39 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   const category = str(sp.category);
   const month = str(sp.month);
   const kind = str(sp.kind);
+  const batch = str(sp.batch);
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const filter: TxFilter = { q, accountId: account, categoryId: category };
+  const filter: TxFilter = { q, accountId: account, categoryId: category, importBatchId: batch };
   if (kind === "expense" || kind === "income" || kind === "transfer") filter.kind = kind;
   if (month && /^\d{4}-\d{2}$/.test(month)) {
     filter.from = monthStart(`${month}-01`);
     filter.to = monthEnd(`${month}-01`);
   }
   const { items, hasMore } = await listTransactions(filter, { limit: 60 * page });
-  const filtered = Boolean(q || account || category || month || kind);
+  const filtered = Boolean(q || account || category || month || kind || batch);
 
   const nextParams = new URLSearchParams();
-  for (const [k, v] of Object.entries({ q, account, category, month, kind })) if (v) nextParams.set(k, v);
+  for (const [k, v] of Object.entries({ q, account, category, month, kind, batch })) if (v) nextParams.set(k, v);
   nextParams.set("page", String(page + 1));
 
   return (
     <div className="fade-in">
-      <PageHeader title="Activity" subtitle="Every rupee, dollar and cent, in one calm list." />
+      <PageHeader
+        title="Activity"
+        subtitle="Every rupee, dollar and cent, in one calm list."
+        action={
+          <LinkButton href="/import" variant="ghost" className="h-9 shrink-0 px-3 text-sm">
+            <FileUp size={15} /> Import
+          </LinkButton>
+        }
+      />
+      {batch && (
+        <p className="mb-4 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-muted">Showing one import only.</p>
+      )}
 
       <form className="mb-5 flex flex-col gap-2" role="search">
+        {batch && <input type="hidden" name="batch" value={batch} />}
         <div className="relative">
           <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <Input name="q" defaultValue={q} placeholder="Search payee or note" className="pl-11" />

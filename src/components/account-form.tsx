@@ -142,6 +142,38 @@ export function AccountForm({
               <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
             </div>
           </Field>
+          <div>
+            <p className="mb-1.5 px-1 text-sm font-medium">
+              <Term id="minimum-due">Minimum payment rule (optional)</Term>
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="relative">
+                <Input
+                  id="minPct"
+                  name="minPct"
+                  inputMode="decimal"
+                  placeholder="e.g. 5"
+                  aria-label="Minimum payment percentage"
+                  defaultValue={initial?.card?.minPaymentPercent}
+                  className="pr-10"
+                />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+              </div>
+              <Input
+                id="minFloor"
+                name="minFloor"
+                inputMode="decimal"
+                placeholder="but at least…"
+                aria-label="Minimum payment floor"
+                defaultValue={initial?.card?.minPaymentFloor !== undefined ? toDecimalString(initial.card.minPaymentFloor, initial.currency) : ""}
+              />
+            </div>
+            {fe.minPct || fe.minFloor ? (
+              <p className="mt-1.5 px-1 text-sm text-negative">{fe.minPct ?? fe.minFloor}</p>
+            ) : (
+              <p className="mt-1.5 px-1 text-xs text-muted">From your statement, e.g. &quot;5% or 1,000, whichever is higher&quot;. Leave empty if unsure.</p>
+            )}
+          </div>
         </Card>
       )}
 

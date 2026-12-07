@@ -27,8 +27,21 @@ interface TxDoc {
   baseAmount: number;
   baseCurrency: string;
   source: Transaction["source"];
+  recurringId?: string;
+  /** The schedule date this posting is for (unique per recurring item). */
+  recurringDate?: string;
+  importBatchId?: string;
+  importFingerprint?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** Extra bookkeeping stored with automated transactions. */
+export interface TxOrigin {
+  recurringId?: string;
+  recurringDate?: string;
+  importBatchId?: string;
+  importFingerprint?: string;
 }
 
 export interface TxInput {
@@ -70,6 +83,8 @@ function toTx(d: TxDoc): Transaction {
     baseAmount: d.baseAmount,
     baseCurrency: d.baseCurrency,
     source: d.source,
+    ...(d.recurringId ? { recurringId: d.recurringId } : {}),
+    ...(d.importBatchId ? { importBatchId: d.importBatchId } : {}),
     createdAt: d.createdAt.toISOString(),
     updatedAt: d.updatedAt.toISOString(),
   };
@@ -141,11 +156,13 @@ export async function createTransaction(
   input: TxInput,
   settings: Settings,
   source: Transaction["source"] = "manual",
+  origin: TxOrigin = {},
 ): Promise<string> {
   const doc = await buildDoc(input, settings);
   const _id = new ObjectId();
   const now = new Date();
-  await (await col()).insertOne({ _id, ...doc, source, createdAt: now, updatedAt: now });
+  const extra = Object.fromEntries(Object.entries(origin).filter(([, v]) => v !== undefined));
+  await (await col()).insertOne({ _id, ...doc, ...extra, source, createdAt: now, updatedAt: now });
   return _id.toHexString();
 }
 
@@ -155,9 +172,14 @@ export async function updateTransaction(id: string, input: TxInput, settings: Se
   const c = await col();
   const existing = await c.findOne({ _id: new ObjectId(id) });
   if (!existing) throw new UserError("That transaction no longer exists.");
+  // Keep where it came from (recurring item, import batch) when it's edited.
+  const { recurringId, recurringDate, importBatchId, importFingerprint } = existing;
+  const origin = Object.fromEntries(
+    Object.entries({ recurringId, recurringDate, importBatchId, importFingerprint }).filter(([, v]) => v !== undefined),
+  );
   await c.replaceOne(
     { _id: existing._id },
-    { ...doc, source: existing.source, createdAt: existing.createdAt, updatedAt: new Date() },
+    { ...doc, ...origin, source: existing.source, createdAt: existing.createdAt, updatedAt: new Date() },
   );
 }
 
@@ -179,6 +201,8 @@ export interface TxFilter {
   from?: string;
   to?: string;
   q?: string;
+  recurringId?: string;
+  importBatchId?: string;
 }
 
 function escapeRegex(s: string) {
@@ -190,6 +214,8 @@ function toMongoFilter(f: TxFilter): Filter<TxDoc> {
   if (f.accountId) filter["postings.accountId"] = f.accountId;
   if (f.categoryId) filter.categoryId = f.categoryId;
   if (f.kind) filter.kind = f.kind;
+  if (f.recurringId) filter.recurringId = f.recurringId;
+  if (f.importBatchId) filter.importBatchId = f.importBatchId;
   if (f.from || f.to) {
     filter.date = {};
     if (f.from) filter.date.$gte = f.from;
@@ -289,4 +315,90 @@ export async function lastAccountByKind(): Promise<Partial<Record<TxKind, string
 export async function exportAllTransactions(): Promise<Transaction[]> {
   const docs = await (await col()).find().sort({ date: 1, createdAt: 1 }).toArray();
   return docs.map(toTx);
+}
+
+/** Every dated change to one account's balance (for card statement maths). */
+export async function accountPostings(accountId: string): Promise<Array<{ date: string; amount: number }>> {
+  const rows = await (await col())
+    .aggregate<{ date: string; amount: number }>([
+      { $match: { "postings.accountId": accountId } },
+      { $unwind: "$postings" },
+      { $match: { "postings.accountId": accountId } },
+      { $project: { _id: 0, date: 1, amount: "$postings.amount" } },
+      { $sort: { date: 1 } },
+    ])
+    .toArray();
+  return rows;
+}
+
+/** Spending per category per month ("YYYY-MM"), base currency, for a month range. */
+export async function spendByCategoryMonth(
+  fromMonth: string,
+  toMonth: string,
+): Promise<Record<string, Record<string, number>>> {
+  const rows = await (await col())
+    .aggregate<{ _id: { c: string | null; m: string }; total: number }>([
+      { $match: { kind: "expense", date: { $gte: `${fromMonth}-01`, $lte: `${toMonth}-31` } } },
+      { $group: { _id: { c: { $ifNull: ["$categoryId", null] }, m: { $substrBytes: ["$date", 0, 7] } }, total: { $sum: "$baseAmount" } } },
+    ])
+    .toArray();
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) {
+    const key = r._id.c ?? "none";
+    (out[key] ??= {})[r._id.m] = r.total;
+  }
+  return out;
+}
+
+/** Which of these import fingerprints already exist. */
+export async function existingFingerprints(fps: string[]): Promise<Set<string>> {
+  if (fps.length === 0) return new Set();
+  const docs = await (await col())
+    .find({ importFingerprint: { $in: fps } }, { projection: { importFingerprint: 1 } })
+    .toArray();
+  return new Set(docs.map((d) => d.importFingerprint!));
+}
+
+/** Postings on an account in a date range, for spotting entries you already typed in by hand. */
+export async function postingsBetween(
+  accountId: string,
+  from: string,
+  to: string,
+): Promise<Array<{ id: string; date: string; amount: number; payee?: string }>> {
+  const docs = await (await col())
+    .find({ "postings.accountId": accountId, date: { $gte: from, $lte: to } })
+    .project<{ _id: ObjectId; date: string; payee?: string; postings: Posting[] }>({ date: 1, payee: 1, postings: 1 })
+    .toArray();
+  return docs.map((d) => ({
+    id: d._id.toHexString(),
+    date: d.date,
+    payee: d.payee,
+    amount: d.postings.filter((p) => p.accountId === accountId).reduce((s, p) => s + p.amount, 0),
+  }));
+}
+
+export async function deleteImportBatch(batchId: string): Promise<number> {
+  const res = await (await col()).deleteMany({ importBatchId: batchId });
+  return res.deletedCount;
+}
+
+/** Uncategorised income/expenses (for applying a new rule to the past). */
+export async function uncategorised(): Promise<Array<{ id: string; kind: TxKind; payee?: string; amount: number }>> {
+  const docs = await (await col())
+    .find({ kind: { $in: ["expense", "income"] }, categoryId: { $exists: false }, payee: { $exists: true } })
+    .project<{ _id: ObjectId; kind: TxKind; payee?: string; amount: number }>({ kind: 1, payee: 1, amount: 1 })
+    .toArray();
+  return docs.map((d) => ({ id: d._id.toHexString(), kind: d.kind, payee: d.payee, amount: d.amount }));
+}
+
+export async function setCategories(updates: Array<{ id: string; categoryId?: string; payee?: string }>) {
+  if (updates.length === 0) return;
+  await (await col()).bulkWrite(
+    updates.map((u) => ({
+      updateOne: {
+        filter: { _id: new ObjectId(u.id) },
+        update: { $set: { ...(u.categoryId ? { categoryId: u.categoryId } : {}), ...(u.payee ? { payee: u.payee } : {}), updatedAt: new Date() } },
+      },
+    })),
+  );
 }

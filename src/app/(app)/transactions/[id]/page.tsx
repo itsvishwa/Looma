@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Repeat } from "lucide-react";
 import { deleteTransactionAction, updateTransactionAction } from "@/app/actions/transactions";
 import { QuickAdd } from "@/components/quick-add";
 import { quickAddData } from "@/lib/server/quick-add-data";
@@ -17,7 +17,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
   const { id } = await params;
   const tx = await getTransaction(id);
   if (!tx) notFound();
-  const { ctx, payees, accounts } = await quickAddData();
+  const { ctx, payees, accounts, rules } = await quickAddData();
   const remove = deleteTransactionAction.bind(null, id, "/transactions");
 
   // Archived accounts should still be selectable when editing an old transaction.
@@ -62,6 +62,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
         accounts={accounts}
         categories={ctx.categories}
         payees={payees}
+        rules={rules}
         lastByKind={{}}
         today={ctx.today}
         returnTo="/transactions"
@@ -76,7 +77,20 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           note: tx.note,
           date: tx.date,
         }}
-        footer={<DeleteTxButton action={remove} />}
+        footer={
+          <div className="flex flex-col items-center gap-2">
+            {tx.recurringId ? (
+              <Link href={`/plan/recurring/${tx.recurringId}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+                <Repeat size={14} /> Added by a repeating item
+              </Link>
+            ) : (
+              <Link href={`/plan/recurring/new?from=${id}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+                <Repeat size={14} /> Repeat this every month…
+              </Link>
+            )}
+            <DeleteTxButton action={remove} />
+          </div>
+        }
       />
     </div>
   );

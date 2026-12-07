@@ -1,12 +1,10 @@
 /** Calendar-date helpers working on "YYYY-MM-DD" strings (no time zones involved). */
 
-export function todayIn(timeZone: string): string {
+export function todayIn(timeZone: string, at: Date = new Date()): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-      new Date(),
-    );
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   } catch {
-    return new Date().toISOString().slice(0, 10);
+    return at.toISOString().slice(0, 10);
   }
 }
 

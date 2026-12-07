@@ -27,6 +27,8 @@ const accountSchema = z.object({
   statementDay: z.string().optional(),
   dueDay: z.string().optional(),
   apr: z.string().optional(),
+  minPct: z.string().optional(),
+  minFloor: z.string().optional(),
 });
 
 function issuesToFields(issues: z.core.$ZodIssue[]): Record<string, string> {
@@ -67,8 +69,26 @@ function parseAccountForm(form: FormData): { input?: AccountInput; fieldErrors?:
       apr = Number(v.apr);
       if (!Number.isFinite(apr) || apr < 0 || apr > 100) fieldErrors.apr = "Enter a percentage like 24.";
     }
+    let minPaymentPercent: number | undefined;
+    if (v.minPct?.trim()) {
+      minPaymentPercent = Number(v.minPct);
+      if (!Number.isFinite(minPaymentPercent) || minPaymentPercent <= 0 || minPaymentPercent > 100) fieldErrors.minPct = "Enter a percentage like 5.";
+    }
+    let minPaymentFloor: number | undefined;
+    if (v.minFloor?.trim()) {
+      const f = parseAmount(v.minFloor, v.currency);
+      if (f === null || f < 0) fieldErrors.minFloor = "Enter an amount, e.g. 1000.";
+      else minPaymentFloor = f;
+    }
     if (limit && sd.success && dd.success) {
-      input.card = { creditLimit: limit, statementDay: sd.data, dueDay: dd.data, ...(apr !== undefined ? { apr } : {}) };
+      input.card = {
+        creditLimit: limit,
+        statementDay: sd.data,
+        dueDay: dd.data,
+        ...(apr !== undefined ? { apr } : {}),
+        ...(minPaymentPercent !== undefined ? { minPaymentPercent } : {}),
+        ...(minPaymentFloor !== undefined ? { minPaymentFloor } : {}),
+      };
     }
   }
   if (Object.keys(fieldErrors).length) return { fieldErrors };

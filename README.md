@@ -73,7 +73,7 @@ everyday English, with an example. There's a full glossary too. No finance degre
 <img src="docs/images/feature-cards.png" alt="A credit card account showing amount owed, credit limit used and next due date" width="100%">
 
 ### Credit cards, handled properly
-Track what you owe, how much of your limit you're using, and when the bill is due.
+Track what you owe, how much of your limit you're using, and what's left to pay on **each statement** by its due date.
 Spending counts **when you swipe**, and paying the bill is a transfer, so nothing is counted twice.
 
 </td>
@@ -88,6 +88,22 @@ Keep accounts in LKR, USD, EUR or any of 160+ currencies. Looma converts at dail
 </td>
 </tr>
 </table>
+
+<br>
+
+## 🔁 Let it run itself
+
+New in **v2.0**: the boring parts happen on their own.
+
+| | |
+|---|---|
+| **Repeating entries** | Salary, rent and subscriptions are added on the day. Bills that change (like electricity) wait on Home for a one-tap OK, with the amount ready to adjust. |
+| **Rules** | *"Anything from KEELLS is Groceries."* Rules fill in categories and tidy messy bank names, while importing and as you type. |
+| **Import statements** | Drop in a CSV or Excel file from your bank. Looma spots the columns, saves them as a template for next time, skips rows it has already seen, and flags ones you may have typed in by hand. One tap undoes a whole import. |
+| **Budgets** | A gentle monthly limit per category, with a nudge at 80%. Optionally carry leftovers (or overspending) into next month. |
+| **Card statements** | See each statement's balance, what you've paid, the minimum, and what's left by the due date. Overdue bills show up on Home. |
+
+Your files are read **in your browser**; only the rows you choose to add are saved.
 
 <br>
 
@@ -217,7 +233,7 @@ Looma is careful with numbers so you don't have to be.
 
 - [x] **Phase 1: Core.** Setup, accounts (bank, cash, credit card), quick add, transfers, categories,
       multi-currency with daily rates, dashboard, plain-English explainers, export, installable app.
-- [ ] **Phase 2: Automation.** Recurring entries, rules, CSV/Excel import with templates, budgets, card statement cycles and dues.
+- [x] **Phase 2: Automation** *(v2.0)*. Recurring entries, rules, CSV/Excel import with templates, budgets, card statement cycles and dues.
 - [ ] **Phase 3: Full picture.** Loans and FDs, money lent and borrowed, goals, cash-flow forecast,
       net-worth history, PDF import (opt-in AI), reminders.
 - [ ] **Later.** Split transactions, tags, receipt photos, offline quick add, investments.

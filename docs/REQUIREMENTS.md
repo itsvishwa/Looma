@@ -157,3 +157,15 @@ Common fields: name, type, currency, opening balance, opening date, color/icon, 
   - Passkey login is deferred to a later phase. Password login, throttling and "sign out other devices" are in.
   - Optional `SETUP_CODE` env var protects a fresh deployment's first-run setup.
   - Base currency is fixed after setup, because transactions store their base-currency value at the time of entry.
+- Phase 2 built and released as **v2.0.0** (2026-12-07). Decisions:
+  - **Recurring** items are processed when the app is opened (no cron or background worker), so self-hosting stays one process. Each occurrence is claimed atomically, and a unique index on (item, date) means two open tabs can never post the same one twice. Missed dates are caught up on the next visit.
+  - Recurring items have two modes: *add automatically* and *ask me first* (waits on Home and Plan, with an editable amount, or skip). Creating one with a past start date adds the past dates only if you tick "also add the ones until today".
+  - If an automatic item can't be posted (e.g. its account was deleted), it pauses with a visible reason rather than silently dropping the occurrence.
+  - Monthly schedules keep the chosen day; short months use their last day (31st → 28/29/30, then back to 31st).
+  - **Rules** match the payee/description (contains, starts with, exact, or a regular expression), optionally limited by type and amount range. The first matching rule in your order sets the category; any rule may rename the payee. Transfers are never touched. Rules apply on import, as a suggestion in quick-add, and on demand to past uncategorised entries.
+  - **Import** runs in the browser: CSV is parsed by Looma itself (so day-first dates like 03/12 aren't misread as US dates); Excel (.xlsx/.xls) is read with SheetJS, loaded only on the import screen. PDF import stays in Phase 3.
+  - Import templates are recognised by the file's header row. Each imported row gets a fingerprint (account, date, amount, description, plus an occurrence number so two identical coffees on one day both count), so re-importing the same file adds nothing. Rows that match a hand-entered transaction (same amount within ±3 days) are shown unticked as "possible duplicates".
+  - Card statements: positive amounts that look like a payment ("PAYMENT RECEIVED") become a transfer from your bank account. Every import is a batch that can be undone in one step.
+  - **Budgets** are monthly, one per expense category, in the base currency. Levels: calm, "getting close" at 80%, over at 100%. Rollover (optional) carries both leftovers and overspending, looking back at most 12 months.
+  - **Card statement cycle**: a statement's balance is what was owed on the statement day; payments after it (up to the due date) count towards it. Status: paid, due, overdue, or partly paid late. An optional minimum-payment rule (% of the balance with a floor) shows the minimum due. Statements from before tracking started are only judged if their due date came after it.
+  - The JSON backup now also includes repeating items, rules, budgets and import templates (backup `format: 2`).

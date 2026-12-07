@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { ACCOUNT_GROUP_LABEL, type AccountType } from "@/lib/domain/types";
 import { summarizeCard } from "@/lib/domain/card";
+import { cardStatements } from "@/lib/server/cards";
 import { relativeDays } from "@/lib/domain/dates";
 import { Card, Dot, EmptyState, LinkButton, Money, Notice, PageHeader, SectionTitle } from "@/components/ui";
 import { Term } from "@/components/term";
@@ -14,6 +15,9 @@ const ORDER: AccountType[] = ["bank", "cash", "credit_card"];
 export default async function AccountsPage({ searchParams }: PageProps<"/accounts">) {
   const { added } = await searchParams;
   const { accounts, allAccounts, settings, today } = await loadContext();
+  const dues = Object.fromEntries(
+    await Promise.all(accounts.filter((a) => a.type === "credit_card").map(async (a) => [a.id, (await cardStatements(a, today, 0))?.cycle.current] as const)),
+  );
   const base = settings.baseCurrency;
   const archived = allAccounts.filter((a) => a.archived);
   const justAdded = typeof added === "string" ? accounts.find((a) => a.id === added) : undefined;
@@ -74,7 +78,9 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                           <span className="block truncate text-sm text-muted">
                             {card
                               ? card.owed > 0
-                                ? `Due ${relativeDays(card.nextDue, today)} · ${card.utilization}% used`
+                                ? dues[a.id] && dues[a.id]!.remaining > 0
+                                  ? `${dues[a.id]!.dueDate < today ? "Was due" : "Due"} ${relativeDays(dues[a.id]!.dueDate, today)} · ${card.utilization}% used`
+                                  : `Statement paid · ${card.utilization}% used`
                                 : "All paid off ✨"
                               : a.institution ?? (a.currency !== base ? a.currency : " ")}
                           </span>

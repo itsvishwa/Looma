@@ -12,7 +12,7 @@ function str(v: string | string[] | undefined) {
 
 export default async function AddPage({ searchParams }: PageProps<"/add">) {
   const sp = await searchParams;
-  const { ctx, payees, accounts } = await quickAddData();
+  const { ctx, payees, accounts, rules } = await quickAddData();
   const lastByKind = await lastAccountByKind();
   const ids = new Set(accounts.map((a) => a.id));
 
@@ -30,6 +30,7 @@ export default async function AddPage({ searchParams }: PageProps<"/add">) {
         accounts={accounts}
         categories={ctx.categories}
         payees={payees}
+        rules={rules}
         lastByKind={lastByKind}
         today={ctx.today}
         returnTo={returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/"}

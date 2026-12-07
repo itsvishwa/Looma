@@ -28,6 +28,10 @@ export interface CardDetails {
   dueDay: number;
   /** Annual percentage rate, e.g. 28 for 28%. Optional. */
   apr?: number;
+  /** Minimum payment rule: this % of the statement balance… */
+  minPaymentPercent?: number;
+  /** …but never less than this (minor units). */
+  minPaymentFloor?: number;
 }
 
 export interface Account {
@@ -82,6 +86,10 @@ export interface Transaction {
   baseAmount: number;
   baseCurrency: string;
   source: "manual" | "import" | "recurring";
+  /** Set when posted by a recurring item. */
+  recurringId?: string;
+  /** Set when added by a statement import (lets you undo the whole import). */
+  importBatchId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -115,3 +123,100 @@ export const SOFT_COLORS = [
   "#93B5C6", // sky
   "#C7B5A3", // oat
 ] as const;
+
+// ——— Phase 2: automation ———
+
+export type Frequency = "monthly" | "weekly" | "yearly" | "days";
+
+export interface Schedule {
+  freq: Frequency;
+  /** Every N months / weeks / years / days. */
+  interval: number;
+  /** First occurrence ("YYYY-MM-DD"). Monthly and yearly repeat on this day (short months clamp). */
+  startDate: string;
+  /** Stop after this many occurrences… */
+  endAfter?: number;
+  /** …or after this date. */
+  endDate?: string;
+}
+
+export interface RecurringItem {
+  id: string;
+  kind: "expense" | "income" | "transfer";
+  accountId: string;
+  toAccountId?: string;
+  /** Minor units in the account currency. */
+  amount: number;
+  /** For cross-currency transfers: amount received (minor units). */
+  toAmount?: number;
+  categoryId?: string;
+  payee?: string;
+  note?: string;
+  schedule: Schedule;
+  /** auto: posted on the day by itself. confirm: waits for you to confirm (for bills that vary). */
+  mode: "auto" | "confirm";
+  /** Next date not yet posted, or null when the schedule has ended. */
+  nextDate: string | null;
+  /** How many occurrences were posted or skipped so far. */
+  count: number;
+  paused: boolean;
+  createdAt: string;
+}
+
+export type RuleMatch = "contains" | "starts" | "equals" | "regex";
+
+export interface Rule {
+  id: string;
+  /** Text to look for in the payee / description. */
+  pattern: string;
+  match: RuleMatch;
+  /** Only for this kind (optional). */
+  kind?: "expense" | "income";
+  /** Optional amount range, in minor units of the transaction currency. */
+  minAmount?: number;
+  maxAmount?: number;
+  /** What to do when it matches. */
+  categoryId?: string;
+  renameTo?: string;
+  order: number;
+  createdAt: string;
+}
+
+export interface Budget {
+  id: string;
+  categoryId: string;
+  /** Monthly amount in base-currency minor units. */
+  amount: number;
+  /** Carry unspent (or overspent) money into the next month. */
+  rollover: boolean;
+  /** First month the budget applies ("YYYY-MM"). Rollover counts from here. */
+  startMonth: string;
+  createdAt: string;
+}
+
+export interface ImportMapping {
+  /** 0-based index of the header row. */
+  headerRow: number;
+  dateCol: number;
+  dateFormat: DateFormat;
+  descCol: number;
+  /** "single": one signed amount column. "split": separate money-out / money-in columns. */
+  amountMode: "single" | "split";
+  amountCol?: number;
+  debitCol?: number;
+  creditCol?: number;
+  /** Flip signs for statements that show spending as positive numbers (common for cards). */
+  invert: boolean;
+}
+
+export type DateFormat = "YMD" | "DMY" | "MDY";
+
+export interface ImportTemplate {
+  id: string;
+  name: string;
+  /** Lower-cased header cells, used to recognise the same bank's file next time. */
+  signature: string;
+  mapping: ImportMapping;
+  accountId?: string;
+  createdAt: string;
+}
