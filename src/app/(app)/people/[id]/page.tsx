@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { getPerson } from "@/lib/server/people";
 import { listTransactions, personBalances } from "@/lib/server/transactions";
 import { formatMoney } from "@/lib/money";
-import { Card, EmptyState, LinkButton, SectionTitle, cn } from "@/components/ui";
+import { Card, EmptyState, LinkButton, PageHeader, SectionTitle, cn, BackLink } from "@/components/ui";
 import { Term } from "@/components/term";
 import { TransactionList } from "@/components/transaction-list";
 import { PersonSettings } from "./person-settings";
@@ -19,14 +18,11 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
   const base = ctx.settings.baseCurrency;
   const b = balances[id] ?? 0;
   return (
-    <div className="fade-in flex flex-col gap-6">
-      <Link href="/people" className="-ml-2 -mb-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> People
-      </Link>
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{person.name}</h1>
-        {person.note && <p className="mt-1 text-muted">{person.note}</p>}
-      </header>
+    <div className="fade-in flex flex-col gap-8">
+      <div>
+        <BackLink href="/people">People</BackLink>
+        <PageHeader title={person.name} subtitle={person.note} />
+      </div>
       <Card className="flex flex-col gap-4">
         <div>
           <p className="text-sm text-muted">
@@ -49,7 +45,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
       <section>
         <SectionTitle>History</SectionTitle>
         {history.items.length === 0 ? (
-          <EmptyState title="Nothing recorded yet" />
+          <EmptyState icon="🤝" title="Nothing recorded yet" />
         ) : (
           <Card className="p-2">
             <TransactionList items={history.items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, today: ctx.today, people: ctx.peopleById }} />

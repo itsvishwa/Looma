@@ -3,7 +3,7 @@ import { FileUp, Search } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { listTransactions, type TxFilter } from "@/lib/server/transactions";
 import { monthEnd, monthStart } from "@/lib/domain/dates";
-import { Card, EmptyState, Input, LinkButton, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Input, LinkButton, PageHeader, Button } from "@/components/ui";
 import { Picker } from "@/components/picker";
 import { TransactionList } from "@/components/transaction-list";
 
@@ -89,9 +89,9 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           <Input type="month" name="month" defaultValue={month} aria-label="Month" className="h-10 text-sm" />
         </div>
         <div className="flex gap-2">
-          <button type="submit" className="h-9 rounded-full bg-surface-2 px-4 text-sm hover:bg-line">
+          <Button variant="soft" type="submit" className="h-10 px-4 text-sm">
             Apply
-          </button>
+          </Button>
           {filtered && (
             <Link href="/transactions" className="flex h-9 items-center rounded-full px-4 text-sm text-muted hover:text-ink">
               Clear

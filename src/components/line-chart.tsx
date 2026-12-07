@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/domain/dates";
 
@@ -10,8 +10,7 @@ export interface LinePoint {
   y: number;
 }
 
-const W = 640;
-const PAD = { top: 16, right: 16, bottom: 26, left: 56 };
+const PAD = { top: 16, right: 16, bottom: 26, left: 64 };
 
 function xLabel(x: string, monthly: boolean) {
   return monthly ? formatDate(`${x}-01`, { month: "short", year: "2-digit" }) : formatDate(x, { day: "numeric", month: "short" });
@@ -49,7 +48,17 @@ export function LineChart({
 }) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  // Draw at the real width so text and strokes stay their true size on every screen.
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const monthly = points[0]?.x.length === 7;
 
   const geo = useMemo(() => {
@@ -71,11 +80,13 @@ export function LineChart({
     const baseY = y(Math.max(lo, Math.min(hi, 0 >= lo && 0 <= hi ? 0 : lo)));
     const area = `${line}L${x(points.length - 1).toFixed(1)},${baseY}L${x(0).toFixed(1)},${baseY}Z`;
     return { t: t.filter((v) => v >= lo && v <= hi), x, y, line, area, lo, hi };
-  }, [points, height, zeroLine]);
+  }, [points, height, zeroLine, W]);
 
   if (points.length === 0) return null;
 
-  const compact = (v: number) => formatMoney(v, currency, { compact: true });
+  // Short axis labels, with just enough decimals that no two ticks read the same (2.35M, 2.4M…).
+  const digits = [1, 2, 3].find((d) => new Set(geo.t.map((v) => formatMoney(v, currency, { compact: true, compactDigits: d }))).size === geo.t.length) ?? 3;
+  const compact = (v: number) => formatMoney(v, currency, { compact: true, compactDigits: digits });
   const last = points.length - 1;
   const xTickIdx = points.length <= 2 ? points.map((_, i) => i) : [0, Math.floor(last / 2), last];
   const active = hover ?? null;
@@ -93,11 +104,12 @@ export function LineChart({
   const tipLeft = active === null ? 0 : (geo.x(active) / W) * 100;
 
   return (
-    <div className="relative">
+    <div ref={boxRef} className="relative">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${height}`}
-        className="block h-auto w-full touch-pan-y select-none"
+        className="block w-full touch-pan-y select-none"
+        height={height}
         role="img"
         aria-label={`${label}. Latest: ${formatMoney(points[last].y, currency)}.`}
         onPointerMove={onMove}

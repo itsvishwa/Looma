@@ -14,7 +14,7 @@ export default function Loading() {
         <Skeleton className="mt-3 h-3.5 w-16" />
         <Skeleton className="h-10 w-56" />
       </div>
-      <SkeletonCard className="mb-8 flex flex-col gap-5">
+      <SkeletonCard className="mb-6 flex flex-col gap-5">
         <Skeleton className="h-2" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (

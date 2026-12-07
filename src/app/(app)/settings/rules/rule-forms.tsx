@@ -6,7 +6,7 @@ import type { FormState } from "@/app/actions/auth";
 import { applyRulesToPastAction, createRuleAction, deleteRuleAction, moveRuleAction, updateRuleAction } from "@/app/actions/plan";
 import type { Category, Rule } from "@/lib/domain/types";
 import { toDecimalString } from "@/lib/money";
-import { Input, cn } from "@/components/ui";
+import { Input, cn, Button } from "@/components/ui";
 import { Picker } from "@/components/picker";
 
 const MATCH_LABEL: Record<Rule["match"], string> = {
@@ -89,13 +89,13 @@ export function RuleForm({
         </>
       )}
       <div className="flex items-center gap-2">
-        <button disabled={pending} className="h-9 rounded-full bg-accent px-4 text-sm font-medium text-accent-ink hover:opacity-90">
+        <Button disabled={pending} className="h-10 px-4 text-sm">
           {rule ? "Save" : "Add rule"}
-        </button>
+        </Button>
         {rule && (
-          <button type="button" onClick={onDone} className="h-9 px-3 text-sm text-muted hover:text-ink">
+          <Button variant="ghost" type="button" onClick={onDone} className="h-10 px-3 text-sm">
             Cancel
-          </button>
+          </Button>
         )}
         {state.error && <span className="text-sm text-negative">{state.error}</span>}
       </div>
@@ -182,9 +182,9 @@ export function ApplyToPast() {
   const [state, action, pending] = useActionState<FormState, FormData>(() => applyRulesToPastAction(), {});
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
-      <button disabled={pending} className="h-9 rounded-full bg-surface-2 px-4 text-sm hover:bg-line">
+      <Button variant="soft" disabled={pending} className="h-10 px-4 text-sm">
         {pending ? "Sorting…" : "Sort past uncategorised transactions"}
-      </button>
+      </Button>
       {state.message && <span className="text-sm text-muted">{state.message}</span>}
     </form>
   );

@@ -145,49 +145,115 @@ input[type="number"]::-webkit-outer-spin-button {
 /* ——— Loading: the Cairn stacking itself ——— */
 .looma-loader {
   opacity: 0;
-  animation: loader-appear 300ms ease-out 180ms forwards;
-}
-.looma-stone {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: 2.6s cubic-bezier(0.33, 1, 0.68, 1) infinite;
-}
-/* Bottom, middle, top: each settles in turn, the stack rests, then all lift away together. */
-.looma-stone:nth-child(1) {
-  animation-name: stone-1;
-}
-.looma-stone:nth-child(2) {
-  animation-name: stone-2;
-}
-.looma-stone:nth-child(3) {
-  animation-name: stone-3;
+  animation: loader-appear 200ms ease-out 60ms forwards;
 }
 @keyframes loader-appear {
   to {
     opacity: 1;
   }
 }
+/* The faint outline of the stack, there from the first frame. */
+.looma-ghost {
+  opacity: 0.13;
+}
+/* A soft glow that breathes behind the stones. */
+.looma-glow {
+  background: radial-gradient(closest-side, var(--accent-soft) 0%, var(--accent-soft) 45%, transparent 100%);
+  animation: looma-breathe 2.8s ease-in-out infinite;
+}
+@keyframes looma-breathe {
+  0%, 100% { transform: scale(0.82); opacity: 0.55; }
+  50% { transform: scale(1); opacity: 1; }
+}
+/* The whole stack sways once when it's complete, as if finding its balance. */
+.looma-stack {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: looma-sway 2.8s ease-in-out infinite;
+}
+@keyframes looma-sway {
+  0%, 46% { transform: none; }
+  54% { transform: rotate(-2.5deg); }
+  62% { transform: rotate(1.5deg); }
+  70%, 100% { transform: none; }
+}
+.looma-stone {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  /* Longhands on purpose: the CSS build drops the duration from a nameless `animation` shorthand. */
+  animation-duration: 2.8s;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+/* Bottom, middle, top: each drops in and settles with a small squash, the stack rests, then all lift away. */
+.looma-stone:nth-child(1) { animation-name: stone-1; }
+.looma-stone:nth-child(2) { animation-name: stone-2; }
+.looma-stone:nth-child(3) { animation-name: stone-3; }
 @keyframes stone-1 {
-  0% { opacity: 0; transform: translateY(-30%); }
-  14%, 80% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-6%); }
+  0% { opacity: 0; transform: translateY(-70%); }
+  8% { opacity: 1; transform: translateY(0) scale(1.06, 0.9); }
+  12%, 80% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: translateY(-12%); }
 }
 @keyframes stone-2 {
-  0%, 12% { opacity: 0; transform: translateY(-30%); }
-  26%, 80% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-6%); }
+  0%, 10% { opacity: 0; transform: translateY(-90%); }
+  18% { opacity: 1; transform: translateY(0) scale(1.06, 0.9); }
+  22%, 80% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: translateY(-12%); }
 }
 @keyframes stone-3 {
-  0%, 24% { opacity: 0; transform: translateY(-30%); }
-  38%, 80% { opacity: 1; transform: none; }
-  94%, 100% { opacity: 0; transform: translateY(-6%); }
+  0%, 20% { opacity: 0; transform: translateY(-110%); }
+  28% { opacity: 1; transform: translateY(0) scale(1.06, 0.9); }
+  32%, 80% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: translateY(-12%); }
+}
+/* Words only if it's taking a while. */
+.looma-slow {
+  opacity: 0;
+  animation: loader-appear 400ms ease-out 1.8s forwards;
+}
+/* A thin bar across the top that creeps forward while a page loads. */
+.looma-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent, var(--accent) 30%, var(--accent));
+  border-radius: 0 999px 999px 0;
+  width: 4%;
+  animation: looma-progress 9s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.looma-progress::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 80px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  filter: blur(4px);
+  opacity: 0.6;
+}
+@keyframes looma-progress {
+  from { width: 4%; }
+  to { width: 92%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .looma-loader,
-  .looma-stone {
+  .looma-stone,
+  .looma-slow {
     animation: none;
     opacity: 1;
+  }
+  .looma-glow,
+  .looma-stack {
+    animation: none;
+  }
+  .looma-progress {
+    animation: none;
+    width: 60%;
   }
 }
 
@@ -217,4 +283,14 @@ input[type="number"]::-webkit-outer-spin-button {
     animation: none;
     opacity: 1;
   }
+}
+
+/* Rounded rows inside a divided card: only the outer corners stay round, so divider lines run straight. */
+.rounded-xl2.divide-y > :not(:first-child) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.rounded-xl2.divide-y > :not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }

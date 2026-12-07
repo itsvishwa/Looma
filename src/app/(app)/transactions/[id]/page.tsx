@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { deleteTransactionAction, updateTransactionAction } from "@/app/actions/transactions";
 import { QuickAdd } from "@/components/quick-add";
 import { quickAddData } from "@/lib/server/quick-add-data";
 import { getTransaction } from "@/lib/server/transactions";
 import { toDecimalString, formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/domain/dates";
-import { Card, Button } from "@/components/ui";
+import { Card, Button, BackLink, LinkButton } from "@/components/ui";
 import { Term } from "@/components/term";
 import { DeleteTxButton } from "./delete-button";
 import { ROLE_LABEL } from "@/lib/domain/people";
@@ -34,9 +34,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
     const acc = ctx.accountsById[tx.accountId];
     return (
       <div className="fade-in mx-auto max-w-lg">
-        <Link href="/transactions" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-          <ChevronLeft size={16} /> Activity
-        </Link>
+        <BackLink href="/transactions">Activity</BackLink>
         <Card className="flex flex-col gap-3">
           <h1 className="text-lg font-semibold">
             <Term id="adjustment" />
@@ -59,9 +57,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
     const who = (tx.personId && ctx.peopleById[tx.personId]) || "someone";
     return (
       <div className="fade-in mx-auto max-w-lg">
-        <Link href="/transactions" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-          <ChevronLeft size={16} /> Activity
-        </Link>
+        <BackLink href="/transactions">Activity</BackLink>
         <Card className="flex flex-col gap-3">
           <h1 className="text-lg font-semibold">{tx.personRole ? ROLE_LABEL[tx.personRole].title(who) : who}</h1>
           <p className="text-muted">
@@ -74,9 +70,9 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           </p>
           <div className="flex flex-wrap gap-2">
             {tx.personId && (
-              <Link href={`/people/${tx.personId}`} className="inline-flex h-11 items-center rounded-full bg-surface-2 px-5 text-sm hover:bg-line">
+              <LinkButton href={`/people/${tx.personId}`} variant="soft">
                 See {who}
-              </Link>
+              </LinkButton>
             )}
             <form action={remove}>
               <Button variant="danger" type="submit">Delete</Button>

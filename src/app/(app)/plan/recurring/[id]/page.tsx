@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { getRecurring } from "@/lib/server/recurring";
 import { listTransactions } from "@/lib/server/transactions";
 import { updateRecurringAction } from "@/app/actions/recurring";
 import { toDecimalString } from "@/lib/money";
-import { Card, Notice, PageHeader, SectionTitle } from "@/components/ui";
+import { Card, Notice, PageHeader, SectionTitle, BackLink } from "@/components/ui";
 import { RecurringForm } from "@/components/recurring-form";
 import { TransactionList } from "@/components/transaction-list";
 import { RecurringControls } from "./controls";
@@ -29,9 +28,7 @@ export default async function EditRecurringPage({ params }: PageProps<"/plan/rec
 
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href="/plan#recurring" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Plan
-      </Link>
+      <BackLink href="/plan#recurring">Plan</BackLink>
       <PageHeader title="Repeating item" subtitle="Changes apply from now on. Anything already added stays as it is." />
       {item.problem && (
         <div className="mb-5">

@@ -1,4 +1,5 @@
 import { cn } from "./ui";
+import { TopProgress } from "./loader";
 
 /** A soft placeholder block with a slow shimmer. Purely decorative. */
 export function Skeleton({ className }: { className?: string }) {
@@ -10,6 +11,7 @@ export function SkeletonScreen({ children, label = "Loading" }: { children: Reac
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="skeleton-screen">
       <span className="sr-only">{label}…</span>
+      <TopProgress />
       {children}
     </div>
   );

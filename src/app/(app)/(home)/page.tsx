@@ -293,7 +293,7 @@ export default async function Dashboard() {
               <p className="text-sm text-muted">
                 <Term id="expense">Spent</Term>
               </p>
-              <p className="text-2xl font-semibold tracking-tight">{formatMoney(thisMonth.expense, base)}</p>
+              <p className="whitespace-nowrap text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{formatMoney(thisMonth.expense, base)}</p>
               {lastMonth.expense > 0 && (
                 <p className={cn("mt-0.5 text-xs", spendDelta > 0 ? "text-warn" : "text-positive")}>
                   {spendDelta > 0 ? "↑" : "↓"} {formatMoney(Math.abs(spendDelta), base)} vs same time last month
@@ -304,7 +304,7 @@ export default async function Dashboard() {
               <p className="text-sm text-muted">
                 <Term id="income">Came in</Term>
               </p>
-              <p className="text-2xl font-semibold tracking-tight">{formatMoney(thisMonth.income, base)}</p>
+              <p className="whitespace-nowrap text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{formatMoney(thisMonth.income, base)}</p>
             </div>
           </div>
 

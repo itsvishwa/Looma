@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { listTransactions } from "@/lib/server/transactions";
 import { cardStatements } from "@/lib/server/cards";
@@ -9,7 +9,7 @@ import { summarizeCard, estimateMonthlyInterest } from "@/lib/domain/card";
 import { formatDate, relativeDays } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/money";
 import { ACCOUNT_TYPE_LABEL } from "@/lib/domain/types";
-import { Card, Dot, EmptyState, LinkButton, Money, Notice, Progress, SectionTitle, cn } from "@/components/ui";
+import { Card, Dot, EmptyState, LinkButton, Money, Notice, Progress, SectionTitle, cn, BackLink } from "@/components/ui";
 import type { Statement } from "@/lib/domain/statement";
 import { amortization, nextPaymentDate, remainingInterest } from "@/lib/domain/loan";
 import { fdStatus } from "@/lib/domain/fd";
@@ -43,9 +43,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   return (
     <div className="fade-in">
       <div className="mb-4 flex items-center justify-between">
-        <Link href="/accounts" className="-ml-2 flex items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-          <ChevronLeft size={16} /> Accounts
-        </Link>
+        <BackLink href="/accounts" inRow>Accounts</BackLink>
         <LinkButton href={`/accounts/${id}/edit`} variant="ghost" className="h-9 px-3 text-sm">
           <Pencil size={15} /> Edit
         </LinkButton>
@@ -154,9 +152,11 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         </section>
       )}
 
-      <div className="mb-8">
-        <ReconcileForm action={reconcile} isCard={Boolean(card) || isLoan} />
-      </div>
+      {!account.archived && (
+        <div className="mb-8">
+          <ReconcileForm action={reconcile} isCard={Boolean(card) || isLoan} />
+        </div>
+      )}
 
       <SectionTitle
         action={
@@ -229,7 +229,7 @@ function StatementPanel({ s, currency, today }: { s: Statement; currency: string
   const late = s.status === "overdue" || s.status === "partly-paid-late";
   const pct = Math.min(100, Math.round((s.paid / s.balance) * 100));
   return (
-    <div className={cn("flex flex-col gap-3 rounded-2xl p-4", late ? "bg-negative/10" : "bg-surface-2")}>
+    <div className={cn("flex flex-col gap-3 rounded-2xl p-4", late ? "bg-rose-soft" : "bg-surface-2")}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-sm">
           <Term id="statement-balance">Last statement</Term> <span className="text-muted">({formatDate(s.date)})</span>
@@ -274,7 +274,9 @@ function LoanPanel({ account, interestPaid, today, payFrom }: { account: Account
   }
   const next = nextPaymentDate(loan, today);
   const rows = amortization(outstanding, loan, loan.emi, next);
-  const paidOff = Math.max(0, Math.min(100, Math.round((1 - outstanding / loan.principal) * 100)));
+  const paidShare = Math.max(0, Math.min(100, (1 - outstanding / loan.principal) * 100));
+  const paidOff = Math.round(paidShare);
+  const paidLabel = paidShare > 0 && paidShare < 1 ? "<1%" : `${paidOff}%`;
   const stuck = rows.length > 0 && rows.at(-1)!.balance > 0;
   return (
     <>
@@ -282,11 +284,12 @@ function LoanPanel({ account, interestPaid, today, payFrom }: { account: Account
         <div>
           <div className="mb-2 flex items-baseline justify-between text-sm">
             <span>
-              Paid off <span className="text-muted">of {formatMoney(loan.principal, cur)} borrowed</span>
+              {formatMoney(Math.max(0, loan.principal - outstanding), cur)} paid off{" "}
+              <span className="text-muted">of {formatMoney(loan.principal, cur)}</span>
             </span>
-            <span className="font-medium">{paidOff}%</span>
+            <span className="font-medium">{paidLabel}</span>
           </div>
-          <Progress value={paidOff} tone="calm" />
+          <Progress value={paidShare} tone="calm" />
         </div>
         <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <Stat label={<Term id="emi">Monthly payment</Term>} value={formatMoney(loan.emi, cur)} />
@@ -364,6 +367,8 @@ function FdPanel({ account, today, payoutOptions }: { account: AccountWithBalanc
   const fd = account.fd!;
   const cur = account.currency;
   const s = fdStatus(fd, today);
+  // Closed: the deposit has been paid out (archived with nothing left in it).
+  const closed = account.archived && account.balance === 0;
   return (
     <Card className="mb-6 flex flex-col gap-5">
       <div>
@@ -371,21 +376,35 @@ function FdPanel({ account, today, payoutOptions }: { account: AccountWithBalanc
           <span>
             {formatDate(fd.startDate, { day: "numeric", month: "short", year: "numeric" })} → {formatDate(fd.maturityDate, { day: "numeric", month: "short", year: "numeric" })}
           </span>
-          <span className="text-muted">{s.matured ? "Matured" : `${s.daysLeft} days left`}</span>
+          <span className="text-muted">{closed ? "Closed" : s.matured ? "Matured" : `${s.daysLeft} days left`}</span>
         </div>
         <Progress value={s.progress} tone="calm" />
       </div>
       <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-        <Stat label={<Term id="accrued-interest">Interest so far</Term>} value={formatMoney(s.accrued, cur)} />
-        <Stat label="Worth today" value={formatMoney(s.valueToday, cur)} />
-        <Stat label={<Term id="maturity">At maturity</Term>} value={formatMoney(s.maturityValue, cur)} />
+        {closed ? (
+          <>
+            <Stat label="Deposited" value={formatMoney(fd.principal, cur)} />
+            <Stat label="Interest earned" value={formatMoney(s.maturityValue - fd.principal, cur)} />
+            <Stat label="Paid out" value={formatMoney(s.maturityValue, cur)} />
+          </>
+        ) : (
+          <>
+            <Stat label={<Term id="accrued-interest">Interest so far</Term>} value={formatMoney(s.accrued, cur)} />
+            <Stat label="Worth today" value={formatMoney(s.valueToday, cur)} />
+            <Stat label={<Term id="maturity">At maturity</Term>} value={formatMoney(s.maturityValue, cur)} />
+          </>
+        )}
         <Stat
           label={<Term id="compounding">Rate</Term>}
           value={`${fd.annualRate}%`}
           sub={fd.compounding === "maturity" ? "paid at the end" : `added ${fd.compounding}`}
         />
       </div>
-      {s.matured ? (
+      {closed ? (
+        <p className="text-xs text-muted">
+          This deposit matured on {formatDate(fd.maturityDate, { day: "numeric", month: "long", year: "numeric" })} and was paid out. It&apos;s kept here for your records.
+        </p>
+      ) : s.matured ? (
         <>
           <Notice>
             It matured on {formatDate(fd.maturityDate, { day: "numeric", month: "long" })}

@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { getPerson, listPeople } from "@/lib/server/people";
 import { personBalances } from "@/lib/server/transactions";
 import { createPersonEntryAction } from "@/app/actions/people";
 import { PersonEntryForm } from "@/components/person-entry-form";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, BackLink } from "@/components/ui";
 import { toDecimalString } from "@/lib/money";
 
 export const metadata = { title: "Record money with someone" };
@@ -26,9 +25,7 @@ export default async function AddPersonEntryPage({ searchParams }: PageProps<"/p
   const settle = sp.settle === "1" && person && balance !== 0;
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href={person ? `/people/${person.id}` : "/people"} className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> {person ? person.name : "People"}
-      </Link>
+      <BackLink href={person ? `/people/${person.id}` : "/people"}>{person ? person.name : "People"}</BackLink>
       <PageHeader title={settle ? `Settle up with ${person!.name}` : "Money with someone"} />
       <PersonEntryForm
         action={createPersonEntryAction}

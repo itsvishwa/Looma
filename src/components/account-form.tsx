@@ -105,8 +105,8 @@ export function AccountForm({
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="color" value={color} />
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Account type">
-        {TYPE_OPTIONS.map(({ type: t, label, icon: Icon, hint }) => (
+      <div className="grid grid-cols-6 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Account type">
+        {TYPE_OPTIONS.map(({ type: t, label, icon: Icon, hint }, i) => (
           <button
             key={t}
             type="button"
@@ -114,7 +114,9 @@ export function AccountForm({
             aria-checked={type === t}
             onClick={() => setType(t)}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl border p-3 text-center transition-colors",
+              // Phones: three across, then two wider tiles, so both rows fill the width.
+              "flex flex-col items-center gap-1 rounded-2xl border p-3 text-center transition-colors sm:col-span-1",
+              i < 3 ? "col-span-2" : "col-span-3",
               type === t ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2",
             )}
           >
@@ -205,7 +207,7 @@ export function AccountForm({
             <Field label={<Term id="interest">Interest per year</Term>} htmlFor="loanRate" error={fe.loanRate}>
               <div className="relative">
                 <Input id="loanRate" name="loanRate" inputMode="decimal" value={loanRate} onChange={(e) => setLoanRate(e.target.value)} placeholder="e.g. 12.5" className="pr-10" />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
               </div>
             </Field>
             <Field label="Months" htmlFor="tenure" error={fe.tenure}>
@@ -236,7 +238,7 @@ export function AccountForm({
                 inputMode="decimal"
                 value={emi}
                 onChange={(e) => setEmi(e.target.value)}
-                placeholder={loanCalc ? toDecimalString(loanCalc.suggested, currency) : "Worked out for you"}
+                placeholder={loanCalc ? toDecimalString(loanCalc.suggested, currency) : "Auto"}
               />
             </Field>
           </div>
@@ -265,7 +267,7 @@ export function AccountForm({
             <Field label={<Term id="interest">Interest per year</Term>} htmlFor="fdRate" error={fe.fdRate}>
               <div className="relative">
                 <Input id="fdRate" name="fdRate" inputMode="decimal" value={fdRate} onChange={(e) => setFdRate(e.target.value)} placeholder="e.g. 9.5" className="pr-10" />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
               </div>
             </Field>
             <Field label={<Term id="maturity">Matures on</Term>} htmlFor="maturityDate" error={fe.maturityDate}>
@@ -331,7 +333,7 @@ export function AccountForm({
           <Field label={<Term id="apr">Interest rate per year (optional)</Term>} htmlFor="apr" error={fe.apr} hint="Usually printed on your statement, e.g. 24%.">
             <div className="relative">
               <Input id="apr" name="apr" inputMode="decimal" placeholder="e.g. 24" defaultValue={initial?.card?.apr} className="pr-10" />
-              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
             </div>
           </Field>
           <div>
@@ -349,7 +351,7 @@ export function AccountForm({
                   defaultValue={initial?.card?.minPaymentPercent}
                   className="pr-10"
                 />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span>
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
               </div>
               <Input
                 id="minFloor"

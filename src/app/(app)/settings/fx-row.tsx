@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveFxOverrideAction } from "@/app/actions/settings";
 import type { FormState } from "@/app/actions/auth";
-import { Input } from "@/components/ui";
+import { Input, Button } from "@/components/ui";
 
 function fmtRate(r: number) {
   return r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4) : r.toPrecision(4);
@@ -25,9 +25,9 @@ export function FxRow({ code, base, autoRate, override }: { code: string; base: 
           aria-label={`Rate for ${code} in ${base}`}
         />
         <span className="shrink-0 text-sm text-muted">{base}</span>
-        <button disabled={pending} className="h-10 shrink-0 rounded-full bg-surface px-4 text-sm hover:bg-line">
+        <Button variant="soft" disabled={pending} className="h-10 shrink-0 bg-surface px-4 text-sm hover:bg-line">
           Save
-        </button>
+        </Button>
       </div>
       <p className="px-1 text-xs text-muted">
         {override

@@ -1,9 +1,56 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { formatMoney, type FormatOptions } from "@/lib/money";
 
+const TEXT_SIZE = /^text-(xs|sm|base|lg|[2-9]?xl|\[[\d.]+(px|rem)\])$/;
+const GROUPS: Array<[RegExp, string]> = [
+  [/^h-/, "h"],
+  [/^min-h-/, "min-h"],
+  [/^w-/, "w"],
+  [/^p-/, "p"],
+  [/^px-/, "px"],
+  [/^py-/, "py"],
+  [/^pr-/, "pr"],
+  [/^pl-/, "pl"],
+  [/^-?m[tblrxy]?-/, ""],
+  [/^gap-/, "gap"],
+  [/^rounded(-(none|sm|md|lg|xl|2xl|3xl|xl2|full))?$/, "rounded"],
+  [/^shadow(-|$)/, "shadow"],
+  [/^bg-/, "bg"],
+  [/^font-(normal|medium|semibold|bold)$/, "weight"],
+  [/^justify-/, "justify"],
+];
+
+/** Which clash group a class belongs to (variant prefixes like `sm:` kept apart), or null. */
+function groupOf(cls: string): string | null {
+  const i = cls.lastIndexOf(":");
+  const variant = i >= 0 ? cls.slice(0, i + 1) : "";
+  const u = cls.slice(i + 1);
+  if (TEXT_SIZE.test(u)) return variant + "text-size";
+  if (u.startsWith("text-") && !/^text-(left|right|center|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/.test(u)) return variant + "text-color";
+  for (const [re, name] of GROUPS) {
+    const m = u.match(re);
+    if (m) return variant + (name || m[0]);
+  }
+  return null;
+}
+
+/**
+ * Join class names. When two utilities clash (say a primitive's `h-12` and a caller's `h-10`),
+ * the later one wins, so `className` overrides on shared components behave as written.
+ */
 export function cn(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(" ");
+  const out: string[] = [];
+  const seen = new Map<string, number>();
+  for (const cls of parts.filter(Boolean).join(" ").split(/\s+/)) {
+    if (!cls) continue;
+    const g = groupOf(cls);
+    if (g !== null && seen.has(g)) out[seen.get(g)!] = "";
+    if (g !== null) seen.set(g, out.length);
+    out.push(cls);
+  }
+  return out.filter(Boolean).join(" ");
 }
 
 // ——— Buttons ———
@@ -27,6 +74,15 @@ export function LinkButton({
   ...props
 }: ComponentProps<typeof Link> & { variant?: Variant }) {
   return <Link className={cn(buttonBase, variants[variant], className)} {...props} />;
+}
+
+/** "‹ Accounts": the quiet way back to the parent page. Sits above a page's header. */
+export function BackLink({ href, children, inRow = false }: { href: string; children: ReactNode; inRow?: boolean }) {
+  return (
+    <Link href={href} className={cn("-ml-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink", !inRow && "mb-4")}>
+      <ChevronLeft size={16} /> {children}
+    </Link>
+  );
 }
 
 // ——— Surfaces ———
@@ -65,15 +121,52 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
   );
 }
 
-export function Notice({ tone = "calm", children }: { tone?: "calm" | "warn"; children: ReactNode }) {
+export function Notice({ tone = "calm", icon, children }: { tone?: "calm" | "warn"; icon?: ReactNode; children: ReactNode }) {
   return (
     <div
       className={cn(
         "rounded-2xl px-4 py-3 text-sm",
+        icon ? "flex gap-3" : undefined,
         tone === "warn" ? "bg-warn-soft text-ink" : "bg-accent-soft text-ink",
       )}
     >
-      {children}
+      {icon && <span className={cn("mt-0.5 shrink-0", tone === "warn" ? "text-warn" : "text-accent")}>{icon}</span>}
+      {icon ? <div className="min-w-0">{children}</div> : children}
+    </div>
+  );
+}
+
+/** A small segmented switch made of links, e.g. "30 days · 60 days · 90 days". */
+export function RangeTabs<T extends string | number>({
+  options,
+  value,
+  href,
+  label,
+  render = (o) => String(o),
+}: {
+  options: readonly T[];
+  value: T;
+  href: (o: T) => string;
+  label: string;
+  render?: (o: T) => ReactNode;
+}) {
+  return (
+    <div className="flex gap-1 rounded-full bg-surface-2 p-1 text-sm" role="tablist" aria-label={label}>
+      {options.map((o) => (
+        <Link
+          key={String(o)}
+          href={href(o)}
+          scroll={false}
+          role="tab"
+          aria-selected={o === value}
+          className={cn(
+            "inline-flex h-9 items-center rounded-full px-3.5 transition-colors",
+            o === value ? "bg-surface font-medium shadow-soft" : "text-muted hover:text-ink",
+          )}
+        >
+          {render(o)}
+        </Link>
+      ))}
     </div>
   );
 }
@@ -160,7 +253,7 @@ export function Progress({ value, tone = "calm" }: { value: number; tone?: "calm
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
       <div
-        className="h-full rounded-full transition-[width] duration-500"
+        className="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
         style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: color }}
       />
     </div>

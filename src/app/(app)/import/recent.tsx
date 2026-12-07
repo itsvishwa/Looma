@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { FileSpreadsheet, Trash2, Undo2 } from "lucide-react";
 import { deleteTemplateAction, undoImportAction } from "@/app/actions/import";
-import { cn } from "@/components/ui";
+import { cn, Button } from "@/components/ui";
 
 export function RecentImports({
   items,
@@ -26,22 +26,23 @@ export function RecentImports({
           </Link>
           {asking === b.id ? (
             <span className="flex shrink-0 items-center gap-1">
-              <button
+              <Button
+                variant="danger"
                 type="button"
                 disabled={pending}
                 onClick={() => start(async () => void (await undoImportAction(b.id)))}
-                className="h-8 rounded-full bg-surface-2 px-3 text-sm font-medium text-negative hover:bg-line"
+                className="h-10 px-4 text-sm"
               >
                 Remove {b.count}
-              </button>
-              <button type="button" onClick={() => setAsking(null)} className="h-8 px-2 text-sm text-muted hover:text-ink">
+              </Button>
+              <Button variant="ghost" type="button" onClick={() => setAsking(null)} className="h-10 px-3 text-sm">
                 Keep
-              </button>
+              </Button>
             </span>
           ) : (
-            <button type="button" onClick={() => setAsking(b.id)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-surface-2 hover:text-ink">
+            <Button variant="ghost" type="button" onClick={() => setAsking(b.id)} className="h-10 px-3 text-sm shrink-0 gap-1.5">
               <Undo2 size={14} /> Undo
-            </button>
+            </Button>
           )}
         </li>
       ))}

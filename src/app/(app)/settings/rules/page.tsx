@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { listRules } from "@/lib/server/rules";
-import { Card, PageHeader, SectionTitle } from "@/components/ui";
+import { Card, PageHeader, SectionTitle, BackLink } from "@/components/ui";
 import { ApplyToPast, RuleForm, RuleRow } from "./rule-forms";
 
 export const metadata = { title: "Rules" };
@@ -13,9 +12,7 @@ export default async function RulesPage() {
   const base = ctx.settings.baseCurrency;
   return (
     <div className="fade-in mx-auto max-w-2xl">
-      <Link href="/settings" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Settings
-      </Link>
+      <BackLink href="/settings">Settings</BackLink>
       <PageHeader
         title="Rules"
         subtitle="Teach Looma once: “anything from KEELLS is Groceries”. Rules sort imported statements and suggest categories as you type."

@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { postingTotals } from "@/lib/server/accounts";
 import { setArchivedAction, updateAccountAction } from "@/app/actions/accounts";
 import { AccountForm } from "@/components/account-form";
-import { Button, Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader, BackLink } from "@/components/ui";
 import { DeleteAccountButton } from "./delete-button";
 import { allCurrencies } from "@/lib/money";
 
@@ -23,9 +22,7 @@ export default async function EditAccountPage({ params }: PageProps<"/accounts/[
 
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href={`/accounts/${id}`} className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> {account.name}
-      </Link>
+      <BackLink href={`/accounts/${id}`}>{account.name}</BackLink>
       <PageHeader title="Edit account" />
       <AccountForm
         action={update}

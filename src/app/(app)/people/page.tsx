@@ -18,7 +18,7 @@ export default async function PeoplePage() {
   const youOwe = rows.filter((r) => r.b < 0).reduce((s, r) => s - r.b, 0);
 
   return (
-    <div className="fade-in flex flex-col gap-6">
+    <div className="fade-in flex flex-col gap-8">
       <PageHeader
         title="People"
         subtitle="Money between you and friends or family."
@@ -36,17 +36,17 @@ export default async function PeoplePage() {
           </div>
         </EmptyState>
       ) : (
-        <>
+        <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <Card className="p-4">
               <p className="text-sm text-muted">
                 <Term id="owes-you">Owed to you</Term>
               </p>
-              <p className="mt-1 text-xl font-semibold tracking-tight">{formatMoney(owedToYou, base)}</p>
+              <p className="mt-1 whitespace-nowrap text-lg font-semibold tracking-tight tabular-nums sm:text-xl">{formatMoney(owedToYou, base, { compact: owedToYou >= 100_000_000 })}</p>
             </Card>
             <Card className="p-4">
               <p className="text-sm text-muted">You owe</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight">{formatMoney(youOwe, base)}</p>
+              <p className="mt-1 whitespace-nowrap text-lg font-semibold tracking-tight tabular-nums sm:text-xl">{formatMoney(youOwe, base, { compact: youOwe >= 100_000_000 })}</p>
             </Card>
           </div>
           <Card className="flex flex-col p-2">
@@ -63,7 +63,7 @@ export default async function PeoplePage() {
               </Link>
             ))}
           </Card>
-        </>
+        </div>
       )}
     </div>
   );

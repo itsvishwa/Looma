@@ -97,10 +97,10 @@ export function GoalForm({
           <div className="flex flex-col gap-1 px-3 pb-2">
             {accounts.length === 0 && <p className="text-sm text-muted">Add a bank account or deposit first.</p>}
             {accounts.map((a) => (
-              <label key={a.id} className="flex items-center gap-3 rounded-xl px-1 py-2 text-sm">
-                <input type="checkbox" name="accountIds" value={a.id} defaultChecked={initial.accountIds.includes(a.id)} className="size-4 accent-[var(--accent)]" />
-                <span className="flex-1">{a.name}</span>
-                <span className="text-muted">{a.hint}</span>
+              <label key={a.id} className="flex min-h-11 items-center gap-3 rounded-xl px-1 py-2 text-sm">
+                <input type="checkbox" name="accountIds" value={a.id} defaultChecked={initial.accountIds.includes(a.id)} className="size-5 shrink-0 accent-[var(--accent)]" />
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <span className="shrink-0 text-muted tabular-nums">{a.hint}</span>
               </label>
             ))}
           </div>

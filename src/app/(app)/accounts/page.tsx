@@ -92,7 +92,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                                 : "All paid off ✨"
                               : a.loan
                                 ? a.balance < 0
-                                  ? `Next payment ${relativeDays(nextPaymentDate(a.loan, today), today)} · ${Math.max(0, Math.round((1 + a.balance / a.loan.principal) * 100))}% paid off`
+                                  ? `Next payment ${relativeDays(nextPaymentDate(a.loan, today), today)} · ${paidOffLabel(a.balance, a.loan.principal)} paid off`
                                   : "Paid off ✨"
                                 : a.fd
                                   ? fdStatus(a.fd, today).matured
@@ -181,4 +181,10 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
       )}
     </div>
   );
+}
+
+/** "37%", or "<1%" for a loan that has only just started being paid down. */
+function paidOffLabel(balance: number, principal: number) {
+  const share = Math.max(0, (1 + balance / principal) * 100);
+  return share > 0 && share < 1 ? "<1%" : `${Math.round(share)}%`;
 }

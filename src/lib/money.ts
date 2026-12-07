@@ -76,6 +76,8 @@ export interface FormatOptions {
   signed?: boolean;
   /** Compact notation, e.g. 1.2M. */
   compact?: boolean;
+  /** Most decimals shown in compact notation (default 1). */
+  compactDigits?: number;
   /** Hide the currency code/symbol. */
   plain?: boolean;
 }
@@ -89,7 +91,7 @@ export function formatMoney(minor: number, currency: string, opts: FormatOptions
     currency,
     currencyDisplay: "narrowSymbol",
     minimumFractionDigits: opts.compact ? 0 : decimals,
-    maximumFractionDigits: opts.compact ? 1 : decimals,
+    maximumFractionDigits: opts.compact ? (opts.compactDigits ?? 1) : decimals,
     notation: opts.compact ? "compact" : "standard",
     signDisplay: opts.signed ? "exceptZero" : "auto",
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
 import { deleteBudgetAction, saveBudgetAction } from "@/app/actions/plan";
 import { resolveOccurrenceAction } from "@/app/actions/recurring";
@@ -9,7 +9,7 @@ import { addToGoalAction } from "@/app/actions/goals";
 import type { Category } from "@/lib/domain/types";
 import { friendlyDate } from "@/lib/domain/dates";
 import { formatMoney, toDecimalString } from "@/lib/money";
-import { Input, Progress, cn } from "./ui";
+import { Button, Input, Progress, cn } from "./ui";
 import { Picker } from "./picker";
 
 // ——— "Ask me first" items waiting for an OK ———
@@ -60,12 +60,12 @@ export function ConfirmOccurrence({
           aria-label={`Amount for ${title}`}
           className="h-10 w-32 text-right tabular-nums"
         />
-        <button disabled={pending} name="intent" value="confirm" className="h-10 shrink-0 rounded-full bg-accent px-4 text-sm font-medium text-accent-ink hover:opacity-90">
+        <Button disabled={pending} name="intent" value="confirm" className="h-10 shrink-0 px-4 text-sm">
           Add
-        </button>
-        <button disabled={pending} name="intent" value="skip" className="h-10 shrink-0 rounded-full px-3 text-sm text-muted hover:bg-surface-2 hover:text-ink">
+        </Button>
+        <Button variant="ghost" disabled={pending} name="intent" value="skip" className="h-10 shrink-0 px-3 text-sm">
           Skip
-        </button>
+        </Button>
       </div>
       {state.error && <p className="text-sm text-negative sm:basis-full">{state.error}</p>}
     </form>
@@ -123,17 +123,17 @@ export function BudgetForm({
         </div>
       </div>
       <label className="flex items-center gap-2.5 px-1 text-sm">
-        <input type="checkbox" name="rollover" defaultChecked={initial?.rollover} className="size-4 accent-[var(--accent)]" />
+        <input type="checkbox" name="rollover" defaultChecked={initial?.rollover} className="size-5 shrink-0 accent-[var(--accent)]" />
         Carry what&apos;s left (or overspent) into next month
       </label>
       <div className="flex items-center gap-2">
-        <button disabled={pending} className="h-9 rounded-full bg-accent px-4 text-sm font-medium text-accent-ink hover:opacity-90">
+        <Button disabled={pending} className="h-10 px-4 text-sm">
           {initial ? "Save" : "Add budget"}
-        </button>
+        </Button>
         {onDone && initial && (
-          <button type="button" onClick={onDone} className="h-9 px-3 text-sm text-muted hover:text-ink">
+          <Button type="button" variant="ghost" onClick={onDone} className="h-10 px-3 text-sm">
             Cancel
-          </button>
+          </Button>
         )}
         {state.error && <span className="text-sm text-negative">{state.error}</span>}
         {state.ok && !initial && <span className="text-sm text-positive">{state.message}</span>}
@@ -231,23 +231,23 @@ export function GoalAddMoney({ id, baseCurrency }: { id: string; baseCurrency: s
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="h-8 rounded-full bg-surface-2 px-3 text-sm hover:bg-line">
-        + Add money
-      </button>
+      <Button type="button" variant="soft" onClick={() => setOpen(true)} className="h-10 w-full px-4 text-sm">
+        <Plus size={15} /> Add money
+      </Button>
     );
   }
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <div className="relative">
-        <Input name="amount" inputMode="decimal" autoFocus placeholder="0.00" aria-label="Amount" className="h-9 w-32 bg-surface pr-12 text-sm" />
+        <Input name="amount" inputMode="decimal" autoFocus placeholder="0.00" aria-label="Amount" className="h-10 w-36 bg-surface pr-12 text-sm" />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{baseCurrency}</span>
       </div>
-      <button disabled={pending} name="intent" value="add" className="h-9 rounded-full bg-accent px-3 text-sm font-medium text-accent-ink">
+      <Button disabled={pending} name="intent" value="add" className="h-10 shrink-0 px-4 text-sm">
         Add
-      </button>
-      <button disabled={pending} name="intent" value="remove" className="h-9 rounded-full px-2 text-sm text-muted hover:text-ink">
+      </Button>
+      <Button variant="ghost" disabled={pending} name="intent" value="remove" className="h-10 shrink-0 px-3 text-sm">
         Take out
-      </button>
+      </Button>
       {state.error && <span className="text-sm text-negative">{state.error}</span>}
       {state.ok && <span className="text-sm text-positive">{state.message}</span>}
     </form>

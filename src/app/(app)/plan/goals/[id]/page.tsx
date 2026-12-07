@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { getGoal } from "@/lib/server/goals";
 import { deleteGoalAction, updateGoalAction } from "@/app/actions/goals";
 import { GoalForm } from "@/components/goal-form";
-import { Button, Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader, BackLink } from "@/components/ui";
 import { goalAccountOptions } from "@/lib/goal-accounts";
 import { toDecimalString } from "@/lib/money";
 
@@ -18,9 +17,7 @@ export default async function GoalPage({ params }: PageProps<"/plan/goals/[id]">
   const base = ctx.settings.baseCurrency;
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href="/plan#goals" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Plan
-      </Link>
+      <BackLink href="/plan#goals">Plan</BackLink>
       <PageHeader title={`${goal.icon} ${goal.name}`} />
       <GoalForm
         editing

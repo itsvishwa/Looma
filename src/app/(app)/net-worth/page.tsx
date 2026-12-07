@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { netWorthSeries } from "@/lib/server/networth";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/money";
-import { Card, PageHeader, SectionTitle, cn } from "@/components/ui";
+import { Card, PageHeader, RangeTabs, SectionTitle, cn, BackLink } from "@/components/ui";
 import { Term } from "@/components/term";
 import { LineChart } from "@/components/line-chart";
 
@@ -23,36 +21,29 @@ export default async function NetWorthPage({ searchParams }: PageProps<"/net-wor
   const change = first && last ? last.netWorth - first.netWorth : 0;
 
   return (
-    <div className="fade-in flex flex-col gap-6">
-      <Link href="/" className="-ml-2 -mb-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Home
-      </Link>
-      <PageHeader title={<Term id="net-worth-history">Net worth over time</Term>} subtitle="What you own minus what you owe, at the end of each month." />
+    <div className="fade-in flex flex-col gap-8">
+      <div>
+        <BackLink href="/">Home</BackLink>
+        <PageHeader title={<Term id="net-worth-history">Net worth over time</Term>} subtitle="What you own minus what you owe, at the end of each month." />
+      </div>
 
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-4xl font-semibold tracking-tight">{last ? formatMoney(last.netWorth, base) : "—"}</p>
-            {series.length > 1 && (
-              <p className={cn("mt-1 text-sm", change >= 0 ? "text-positive" : "text-muted")}>
-                {change >= 0 ? "↑" : "↓"} {formatMoney(Math.abs(change), base)} since {formatDate(`${first.month}-01`, { month: "long", year: "numeric" })}
+            {series.length > 1 && change !== 0 && (
+              <p className={cn("mt-1 text-sm", change > 0 ? "text-positive" : "text-muted")}>
+                {change > 0 ? "↑" : "↓"} {formatMoney(Math.abs(change), base)} since {formatDate(`${first.month}-01`, { month: "long", year: "numeric" })}
               </p>
             )}
           </div>
-          <div className="flex gap-1 rounded-full bg-surface-2 p-1 text-sm" role="tablist" aria-label="Range">
-            {(Object.keys(RANGES) as Array<keyof typeof RANGES>).map((r) => (
-              <Link
-                key={r}
-                href={`/net-worth?range=${r}`}
-                scroll={false}
-                role="tab"
-                aria-selected={r === range}
-                className={cn("rounded-full px-3 py-1", r === range ? "bg-surface font-medium shadow-soft" : "text-muted hover:text-ink")}
-              >
-                {r === "all" ? "All" : `${r}M`}
-              </Link>
-            ))}
-          </div>
+          <RangeTabs
+            options={Object.keys(RANGES) as Array<keyof typeof RANGES>}
+            value={range}
+            href={(r) => `/net-worth?range=${r}`}
+            label="Range"
+            render={(r) => (r === "all" ? "All" : `${r}M`)}
+          />
         </div>
         {series.length > 1 ? (
           <LineChart points={series.map((p) => ({ x: p.month, y: p.netWorth }))} currency={base} label="Net worth by month" zeroLine={series.some((p) => p.netWorth < 0)} />

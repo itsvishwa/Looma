@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { createCategoryAction, setCategoryArchivedAction, updateCategoryAction } from "@/app/actions/settings";
 import type { FormState } from "@/app/actions/auth";
 import type { Category } from "@/lib/domain/types";
-import { Input, cn } from "@/components/ui";
+import { Input, cn, Button } from "@/components/ui";
 
 export function CategoryRow({ category }: { category: Category }) {
   const [editing, setEditing] = useState(false);
@@ -16,10 +16,10 @@ export function CategoryRow({ category }: { category: Category }) {
       <form action={action} className="flex items-center gap-2 rounded-2xl bg-surface-2 p-2">
         <Input name="icon" defaultValue={category.icon} className="h-10 w-14 bg-surface text-center" aria-label="Emoji" maxLength={8} />
         <Input name="name" defaultValue={category.name} className="h-10 bg-surface" aria-label="Name" autoFocus maxLength={40} />
-        <button className="h-10 shrink-0 rounded-full bg-accent px-4 text-sm text-accent-ink">Save</button>
-        <button type="button" onClick={() => setEditing(false)} className="h-10 shrink-0 px-2 text-sm text-muted">
+        <Button className="h-10 px-4 text-sm shrink-0">Save</Button>
+        <Button variant="ghost" type="button" onClick={() => setEditing(false)} className="h-10 px-3 text-sm shrink-0">
           Cancel
-        </button>
+        </Button>
       </form>
     );
   }
@@ -58,9 +58,9 @@ export function NewCategoryForm({ kind }: { kind: "expense" | "income" }) {
       <input type="hidden" name="kind" value={kind} />
       <Input name="icon" placeholder="🙂" className="h-10 w-14 text-center" aria-label="Emoji" maxLength={8} />
       <Input name="name" placeholder={kind === "income" ? "New income category" : "New category"} className="h-10" aria-label="Name" required maxLength={40} />
-      <button disabled={pending} className="h-10 shrink-0 rounded-full bg-surface-2 px-4 text-sm hover:bg-line">
+      <Button variant="soft" disabled={pending} className="h-10 px-4 text-sm shrink-0">
         Add
-      </button>
+      </Button>
       {state.error && <span className="text-sm text-negative">{state.error}</span>}
     </form>
   );

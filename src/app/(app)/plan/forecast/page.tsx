@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ChevronLeft, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { loadContext } from "@/lib/server/context";
 import { buildForecast } from "@/lib/server/forecast";
 import { formatDate, friendlyDate } from "@/lib/domain/dates";
 import { formatMoney } from "@/lib/money";
-import { Card, Money, PageHeader, SectionTitle, cn } from "@/components/ui";
+import { Card, EmptyState, LinkButton, Money, Notice, PageHeader, RangeTabs, SectionTitle, cn, BackLink } from "@/components/ui";
 import { Term } from "@/components/term";
 import { LineChart } from "@/components/line-chart";
 
@@ -23,50 +23,43 @@ export default async function ForecastPage({ searchParams }: PageProps<"/plan/fo
   const name = (id: string) => ctx.accountsById[id]?.name ?? "Account";
 
   return (
-    <div className="fade-in flex flex-col gap-6">
-      <Link href="/plan" className="-ml-2 -mb-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Plan
-      </Link>
-      <PageHeader title={<Term id="forecast">Cash-flow forecast</Term>} subtitle="Where your bank and cash balances are heading." />
+    <div className="fade-in flex flex-col gap-8">
+      <div>
+        <BackLink href="/plan">Plan</BackLink>
+        <PageHeader title={<Term id="forecast">Cash-flow forecast</Term>} subtitle="Where your bank and cash balances are heading." />
+      </div>
 
       {f.accounts.length === 0 ? (
-        <p className="text-sm text-muted">Add a bank account or cash to see a forecast.</p>
+        <EmptyState icon="🏦" title="No bank or cash accounts yet">
+          Add the accounts you spend from, and Looma shows where their balances are heading.
+          <div className="mt-4">
+            <LinkButton href="/accounts/new">Add an account</LinkButton>
+          </div>
+        </EmptyState>
       ) : (
         <>
-          {dips.map((a) => (
-            <div key={a.id} className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm">
-              <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" />
-              <p>
+          {dips.length > 0 && (
+            <div className="flex flex-col gap-3">
+              {dips.map((a) => (
+                <Notice key={a.id} tone="warn" icon={<TriangleAlert size={18} />}>
                 <strong>{a.name}</strong> could go below zero{" "}
                 {a.firstNegative!.date === ctx.today ? "today" : `on ${formatDate(a.firstNegative!.date, { weekday: "short", day: "numeric", month: "short" })}`} (
                 {formatMoney(a.firstNegative!.balance, a.currency)}). Moving a little money in before then would cover it.
-              </p>
+                </Notice>
+              ))}
             </div>
-          ))}
+          )}
 
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-sm text-muted">Bank and cash in {days} days</p>
-                <p className="text-3xl font-semibold tracking-tight">{formatMoney(f.days.at(-1)!.total, base)}</p>
+                <p className="mt-1 text-4xl font-semibold tracking-tight">{formatMoney(f.days.at(-1)!.total, base)}</p>
                 <p className="mt-1 text-sm text-muted">
                   Lowest: {formatMoney(lowest.total, base)} on {formatDate(lowest.date, { day: "numeric", month: "short" })}
                 </p>
               </div>
-              <div className="flex gap-1 rounded-full bg-surface-2 p-1 text-sm" role="tablist" aria-label="How far ahead">
-                {HORIZONS.map((h) => (
-                  <Link
-                    key={h}
-                    href={`/plan/forecast?days=${h}`}
-                    scroll={false}
-                    role="tab"
-                    aria-selected={h === days}
-                    className={cn("rounded-full px-3 py-1", h === days ? "bg-surface font-medium shadow-soft" : "text-muted hover:text-ink")}
-                  >
-                    {h} days
-                  </Link>
-                ))}
-              </div>
+              <RangeTabs options={HORIZONS} value={days} href={(h) => `/plan/forecast?days=${h}`} label="How far ahead" render={(h) => `${h} days`} />
             </div>
             <LineChart points={f.days.map((d) => ({ x: d.date, y: d.total }))} currency={base} label={`Bank and cash balance over the next ${days} days`} zeroLine={lowest.total < 0} />
             <p className="text-xs text-muted">

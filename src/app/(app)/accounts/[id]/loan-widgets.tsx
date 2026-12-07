@@ -5,7 +5,7 @@ import { prepayEffect } from "@/lib/domain/loan";
 import { formatDate } from "@/lib/domain/dates";
 import { formatMoney, parseAmount } from "@/lib/money";
 import type { LoanDetails } from "@/lib/domain/types";
-import { Input } from "@/components/ui";
+import { Input, Field, Notice } from "@/components/ui";
 
 /** "What if I pay X extra now?" */
 export function PrepayCalculator({
@@ -25,15 +25,14 @@ export function PrepayCalculator({
   const years = (m: number) => (m >= 12 ? `${Math.floor(m / 12)} yr${m >= 24 ? "s" : ""}${m % 12 ? ` ${m % 12} mo` : ""}` : `${m} month${m === 1 ? "" : "s"}`);
   return (
     <div className="flex flex-col gap-3">
-      <label htmlFor="prepay" className="px-1 text-sm font-medium">
-        What if I paid extra now?
-      </label>
-      <div className="relative">
-        <Input id="prepay" inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. 200000" className="pr-16" />
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">{currency}</span>
-      </div>
+      <Field label="What if I paid extra now?" htmlFor="prepay">
+        <div className="relative">
+          <Input id="prepay" inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. 200000" className="pr-16" />
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">{currency}</span>
+        </div>
+      </Field>
       {effect && (
-        <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+        <Notice>
           {effect.monthsAfter === 0 ? (
             <>That pays it off completely. 🎉</>
           ) : (
@@ -44,7 +43,7 @@ export function PrepayCalculator({
               <strong>{formatMoney(effect.interestSaved, currency)}</strong> in interest.
             </>
           )}
-        </p>
+        </Notice>
       )}
     </div>
   );

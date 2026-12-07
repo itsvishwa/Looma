@@ -2,6 +2,26 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.0.1] - 2026-12-07
+
+A full UI review: spacing, sizes, colours and motion made consistent across every page, on desktop and phone, light and dark.
+
+### Fixed
+- The loading animation never showed its stones (the CSS build dropped the animation duration), so only "Loading…" appeared. The Cairn now stacks itself properly, with a soft glow, and a thin progress bar runs across the top of the screen on every page load.
+- Size overrides on shared components were silently ignored, so some fields and buttons next to each other had different heights (e.g. the budget form). Later classes now win.
+- A closed fixed deposit still offered "Close / Renew" and showed a value today. It now shows what was deposited, the interest earned and the amount paid out.
+- Charts were scaled down on phones until their labels were about 5px tall. They now draw at their real width.
+- The forecast's axis could repeat a label (e.g. "Rs 2.4M" twice).
+- Removing a person now asks for confirmation.
+- A loan that has only just started being paid down shows "<1%" instead of "0%".
+
+### Changed
+- Section spacing, back links, range switchers, notices and buttons now use the same shared components everywhere.
+- Buttons look disabled while saving, and small buttons are at least 40px tall.
+- Skeleton loading screens for People, a person, Net worth and the Forecast.
+- Phone layout: amounts no longer wrap or collide on Home and People, the account type picker fills both rows, and long account names in goals are truncated.
+- Divider lines in rounded lists run straight, and the exchange-rate Save button is visible again.
+
 ## [3.0.0] - 2026-12-07
 
 **Phase 3: Full picture.** Loans, deposits, people and goals, plus where your money is heading and where it's been.
@@ -85,5 +105,6 @@ All notable changes to Looma. Versions follow [semantic versioning](https://semv
 - CSV and JSON export.
 - Installable PWA.
 
+[3.0.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.1
 [3.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.0
 [2.0.0]: https://github.com/itsvishwa/Looma/releases/tag/v2.0.0

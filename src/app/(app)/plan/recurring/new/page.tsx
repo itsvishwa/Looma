@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+
 import { loadContext } from "@/lib/server/context";
 import { getTransaction } from "@/lib/server/transactions";
 import { createRecurringAction } from "@/app/actions/recurring";
 import { addMonths } from "@/lib/domain/dates";
 import { toDecimalString } from "@/lib/money";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, BackLink } from "@/components/ui";
 import { RecurringForm, type RFInitial } from "@/components/recurring-form";
 
 export const metadata = { title: "New repeating item" };
@@ -37,9 +36,7 @@ export default async function NewRecurringPage({ searchParams }: PageProps<"/pla
 
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href="/plan#recurring" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Plan
-      </Link>
+      <BackLink href="/plan#recurring">Plan</BackLink>
       <PageHeader title="Something that repeats" subtitle="Salary, rent, subscriptions, bills. Add it once." />
       {ctx.accounts.length === 0 ? (
         <p className="text-muted">Add an account first.</p>

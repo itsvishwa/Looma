@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+
 import { requireOwner } from "@/lib/server/auth";
 import { listCategories } from "@/lib/server/categories";
-import { Card, PageHeader, SectionTitle } from "@/components/ui";
+import { Card, PageHeader, SectionTitle, BackLink } from "@/components/ui";
 import { CategoryRow, NewCategoryForm } from "./category-forms";
 
 export const metadata = { title: "Categories" };
@@ -16,9 +15,7 @@ export default async function CategoriesPage() {
   ];
   return (
     <div className="fade-in mx-auto max-w-lg">
-      <Link href="/settings" className="-ml-2 mb-4 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft size={16} /> Settings
-      </Link>
+      <BackLink href="/settings">Settings</BackLink>
       <PageHeader title="Categories" subtitle="Rename, add or hide. Hidden categories keep their history." />
       <div className="flex flex-col gap-8">
         {groups.map((g) => (
