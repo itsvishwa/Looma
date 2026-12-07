@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
+/* ——— Looma: soft, minimal, calm ——— */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efede7;
+  --ink: #2f3437;
+  --muted: #7b8085;
+  --line: #e6e3dc;
+  --accent: #5e8c7e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eeea;
+  --positive: #4f8574;
+  --negative: #a9786d;
+  --warn: #b8893f;
+  --warn-soft: #f6eddc;
+  --rose-soft: #f5e6e2;
+  --shadow: 0 1px 2px rgb(47 52 55 / 0.04), 0 4px 16px rgb(47 52 55 / 0.04);
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+:root[data-theme="dark"] {
+  --bg: #141617;
+  --surface: #1c1f20;
+  --surface-2: #24282a;
+  --ink: #e7e5e0;
+  --muted: #959a9e;
+  --line: #2e3335;
+  --accent: #8db8a9;
+  --accent-ink: #142019;
+  --accent-soft: #223029;
+  --positive: #8db8a9;
+  --negative: #d7a196;
+  --warn: #d9b97a;
+  --warn-soft: #2f2a20;
+  --rose-soft: #33261f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #141617;
+    --surface: #1c1f20;
+    --surface-2: #24282a;
+    --ink: #e7e5e0;
+    --muted: #959a9e;
+    --line: #2e3335;
+    --accent: #8db8a9;
+    --accent-ink: #142019;
+    --accent-soft: #223029;
+    --positive: #8db8a9;
+    --negative: #d7a196;
+    --warn: #d9b97a;
+    --warn-soft: #2f2a20;
+    --rose-soft: #33261f;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-rose-soft: var(--rose-soft);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --shadow-soft: var(--shadow);
+  --radius-xl2: 1.25rem;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-feature-settings: "tnum" 1;
+}
+
+/* Gentle motion, and none at all for people who prefer that. */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 220ms ease-out both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

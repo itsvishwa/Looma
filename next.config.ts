@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Looma is a private, per-owner app: every page is personal and dynamic,
+  // so we use the classic request-time rendering model instead of Cache Components.
+  cacheComponents: false,
+  serverExternalPackages: ["mongodb"],
   turbopack: {
     rules: {
       "*.css": {

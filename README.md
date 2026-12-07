@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Looma
 
-## Getting Started
+**Calm, private money tracking.** Looma is a soft, minimal personal finance app you host yourself.
+It covers bank accounts, credit cards and cash in any currency, logs a transaction in a few taps,
+and explains every money word in plain English (look for the **(?)**).
 
-First, run the development server:
+- **Your data, your database.** Each copy of Looma belongs to one person and talks only to *your* MongoDB.
+- **Free to run.** Vercel free tier + MongoDB Atlas free tier (M0).
+- **Installable** on your phone and laptop as an app (PWA).
+
+> Status: Phase 1 (core). See [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) for the roadmap.
+
+## Run it locally
+
+Requirements: Node 20+, pnpm, and Docker (for a local MongoDB).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+docker run -d --name looma-mongo -p 27017:27017 -v looma-mongo-data:/data/db mongo:8
+cp .env.example .env.local        # then set SESSION_SECRET (openssl rand -base64 32)
+pnpm dev                          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The first visit opens a short setup: choose your home currency and a password. That's it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy your own (free)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Database:** create a free cluster at [MongoDB Atlas](https://www.mongodb.com/atlas) → *Database Access*: add a user →
+   *Network Access*: allow `0.0.0.0/0` (Vercel has no fixed IPs; your password-protected user is the gate) →
+   copy the connection string and add a database name, e.g. `.../looma?retryWrites=true`.
+2. **App:** import this repo on [Vercel](https://vercel.com/new) and set these environment variables:
 
-## Learn More
+   | Variable | Value |
+   |---|---|
+   | `MONGODB_URI` | your Atlas connection string |
+   | `SESSION_SECRET` | a long random string (`openssl rand -base64 32`) |
+   | `SETUP_CODE` | *(recommended)* any secret phrase; first-time setup asks for it so nobody else can claim your fresh deployment |
 
-To learn more about Next.js, take a look at the following resources:
+3. Open your deployment, finish setup, then on your phone use **Share → Add to Home Screen** (iOS) or **Install app** (Android/Chrome).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Privacy & security
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Everything is stored in your database. Looma has no analytics, telemetry or third-party scripts.
+- The only outside request is a once-a-day fetch of **public** exchange rates (open.er-api.com). None of your data is sent.
+  You can also set rates by hand in Settings.
+- Password hashed with bcrypt; signed, HTTP-only session cookie; login throttling; "sign out other devices".
+- **Export everything** (JSON backup or CSV) from Settings at any time.
 
-## Deploy on Vercel
+## How money is counted
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Amounts are stored as integer minor units (cents), never floats.
+- Spending is counted **when you use the card**. Paying the card bill is a *transfer*, so purchases are never counted twice.
+- Each transaction also stores its value in your home currency at that day's rate, so monthly totals stay stable.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Development
+
+```bash
+pnpm test        # unit + database integration tests (in-memory MongoDB)
+pnpm typecheck
+pnpm lint
+```
+
+Code map:
+
+| Path | What |
+|---|---|
+| `src/lib/domain/` | Pure finance logic (postings, card maths, FX, dates). Heavily tested. |
+| `src/lib/server/` | Database access: accounts, transactions, categories, FX cache, auth |
+| `src/lib/glossary.ts` | Every "(?)" explanation. Improvements and translations welcome. |
+| `src/components/` | UI: quick-add, `<Term>` explainer, lists, forms |
+| `src/app/` | Pages (Next.js App Router) and server actions |

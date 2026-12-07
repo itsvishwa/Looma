@@ -1,0 +1,11 @@
+# Local development database. In production, point MONGODB_URI at your own MongoDB Atlas cluster.
+services:
+  mongo:
+    image: mongo:8
+    container_name: looma-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - looma-mongo-data:/data/db
+volumes:
+  looma-mongo-data:
