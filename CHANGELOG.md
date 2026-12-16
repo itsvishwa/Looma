@@ -2,6 +2,18 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.2.0] - 2026-12-16
+
+### Added
+- **Suggestions for "Where / who"** when adding an expense, so you don't have to type the usual places every time.
+  - Tap the field and common ones appear (PickMe, Uber, Keells, Cargills Food City, Dialog, CEB, Daraz…), leaving out ones already in your Recent row.
+  - Start typing and your own past payees come first, then matching common ones. Any word matches, so "food" finds Cargills Food City and PickMe Food.
+  - Picking a common payee fills in its usual category, e.g. PickMe → Transport, Keells → Groceries, CEB → Bills & utilities, if you still have that category. Your own rules win, and a category you picked yourself is never changed.
+
+### Changed
+- On phones, the number pad hides while you type in a text field, so it no longer covers the suggestions under it.
+- A category filled in from a past payee now follows the payee: pick a different one and the category changes with it.
+
 ## [3.1.1] - 2026-12-07
 
 ### Fixed
@@ -121,6 +133,7 @@ A full UI review: spacing, sizes, colours and motion made consistent across ever
 - CSV and JSON export.
 - Installable PWA.
 
+[3.2.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.2.0
 [3.1.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.1
 [3.1.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.0
 [3.0.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.0.1

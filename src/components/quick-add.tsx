@@ -6,6 +6,7 @@ import { ArrowDown, Delete, X } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
 import type { Category, Rule, TxKind } from "@/lib/domain/types";
 import { applyRules } from "@/lib/domain/rules";
+import { commonCategory, suggestPayees, type PayeeChoice } from "@/lib/domain/common-payees";
 import { addDays, friendlyDate } from "@/lib/domain/dates";
 import { currencyDecimals, formatMoney, parseAmount, toDecimalString } from "@/lib/money";
 import { Button, FormError, Input, cn } from "./ui";
@@ -86,6 +87,9 @@ export function QuickAdd({
   const [payee, setPayee] = useState(initial.payee ?? "");
   // Once you pick a category yourself, rules stop suggesting one.
   const [catByRule, setCatByRule] = useState(false);
+  const [payeeFocus, setPayeeFocus] = useState(false);
+  // While a text field has the phone's own keyboard up, the number pad would only cover things.
+  const [typingText, setTypingText] = useState(false);
   const [note, setNote] = useState(initial.note ?? "");
   const [date, setDate] = useState(initial.date);
   const [showDetails, setShowDetails] = useState(Boolean(initial.note) || initial.date !== today);
@@ -125,11 +129,35 @@ export function QuickAdd({
   const parsed = parseAmount(amount || "0", currency);
   const visibleCategories = categories.filter((c) => c.kind === (kind === "income" ? "income" : "expense"));
 
-  const payeeMatches = useMemo(() => {
-    const q = payee.trim().toLowerCase();
-    if (!q) return [];
-    return payees.filter((p) => p.payee.toLowerCase().includes(q) && p.payee.toLowerCase() !== q).slice(0, 5);
-  }, [payee, payees]);
+  const payeeChoices = useMemo(
+    () => (payee.trim() || payeeFocus ? suggestPayees({ query: payee, past: payees.map((p) => p.payee), kind }) : []),
+    [payee, payeeFocus, payees, kind],
+  );
+
+  /** As you type or pick a payee: your rules first, then a common payee's usual category. */
+  function suggestCategory(text: string) {
+    if (kind === "transfer" || (categoryId && !catByRule)) return;
+    const hit = applyRules(rules, { text, kind, amount: parsed ?? undefined });
+    let id = hit.categoryId && categories.some((c) => c.id === hit.categoryId) ? hit.categoryId : undefined;
+    if (!id && kind === "expense") {
+      const name = commonCategory(text);
+      id = name ? categories.find((c) => c.kind === "expense" && c.name.toLowerCase() === name.toLowerCase())?.id : undefined;
+    }
+    if (id) {
+      setCategoryId(id);
+      setCatByRule(true);
+    } else if (catByRule) {
+      setCategoryId("");
+      setCatByRule(false);
+    }
+  }
+
+  function pickChoice(c: PayeeChoice) {
+    const mine = c.past && payees.find((p) => p.payee === c.name);
+    if (mine) return applyPayee(mine);
+    setPayee(c.name);
+    suggestCategory(c.name);
+  }
 
   const recent = useMemo(() => payees.filter((p) => p.kind === kind).slice(0, 6), [payees, kind]);
 
@@ -137,7 +165,8 @@ export function QuickAdd({
     setPayee(p.payee);
     if (p.categoryId && categories.some((c) => c.id === p.categoryId)) {
       setCategoryId(p.categoryId);
-      setCatByRule(false);
+      // Filled in for you, so it follows the payee if you change it.
+      setCatByRule(true);
     }
     if (accounts.some((a) => a.id === p.accountId)) setAccountId(p.accountId);
     if (!amount) {
@@ -201,7 +230,16 @@ export function QuickAdd({
   }
 
   return (
-    <form ref={formRef} action={formAction} className="flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-0">
+    <form
+      ref={formRef}
+      action={formAction}
+      onFocusCapture={(e) => {
+        const t = e.target as HTMLElement;
+        if ((t instanceof HTMLInputElement && t.type === "text" && !t.readOnly) || t instanceof HTMLTextAreaElement) setTypingText(true);
+      }}
+      onBlurCapture={() => setTypingText(false)}
+      className="flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-0"
+    >
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="accountId" value={account?.id ?? ""} />
       <input type="hidden" name="toAccountId" value={kind === "transfer" ? toAccountId : ""} />
@@ -388,32 +426,27 @@ export function QuickAdd({
             name="payee"
             value={payee}
             onChange={(e) => {
-              const v = e.target.value;
-              setPayee(v);
-              if (kind === "transfer" || (categoryId && !catByRule)) return;
-              const hit = applyRules(rules, { text: v, kind, amount: parsed ?? undefined });
-              if (hit.categoryId && categories.some((c) => c.id === hit.categoryId)) {
-                setCategoryId(hit.categoryId);
-                setCatByRule(true);
-              } else if (catByRule) {
-                setCategoryId("");
-                setCatByRule(false);
-              }
+              setPayee(e.target.value);
+              suggestCategory(e.target.value);
             }}
+            onFocus={() => setPayeeFocus(true)}
+            onBlur={() => setPayeeFocus(false)}
             placeholder={kind === "income" ? "e.g. Employer" : kind === "transfer" ? "e.g. Card bill" : "e.g. Keells, Uber"}
             autoComplete="off"
             maxLength={80}
           />
-          {payeeMatches.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {payeeMatches.map((p) => (
+          {payeeChoices.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2" aria-label="Suggestions">
+              {payeeChoices.map((c) => (
                 <button
-                  key={p.payee}
+                  key={c.name}
                   type="button"
-                  onClick={() => applyPayee(p)}
-                  className="rounded-full bg-surface-2 px-3 py-1 text-sm hover:bg-line"
+                  // Keep focus in the field, so the list doesn't vanish before the tap lands.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pickChoice(c)}
+                  className="rounded-full bg-surface-2 px-3 py-1 text-sm transition-colors hover:bg-line"
                 >
-                  {p.payee}
+                  {c.name}
                 </button>
               ))}
             </div>
@@ -471,7 +504,7 @@ export function QuickAdd({
         className={cn(touch ? "sticky bottom-0 -mx-4 bg-bg/95 px-4 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6" : "pt-2")}
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
       >
-        {touch && (
+        {touch && !typingText && (
           <div className="mb-2 grid grid-cols-3 gap-1.5">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", decimals > 0 ? "." : "", "0", "back"].map((k, i) =>
               k === "" ? (
