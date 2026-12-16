@@ -108,13 +108,13 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           date: tx.date,
         }}
         footer={
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-5">
             {tx.recurringId ? (
-              <Link href={`/plan/recurring/${tx.recurringId}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+              <Link href={`/plan/recurring/${tx.recurringId}`} className="tap-area flex items-center gap-1.5 text-sm text-muted hover:text-ink">
                 <Repeat size={14} /> Added by a repeating item
               </Link>
             ) : (
-              <Link href={`/plan/recurring/new?from=${id}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+              <Link href={`/plan/recurring/new?from=${id}`} className="tap-area flex items-center gap-1.5 text-sm text-muted hover:text-ink">
                 <Repeat size={14} /> Repeat this every month…
               </Link>
             )}

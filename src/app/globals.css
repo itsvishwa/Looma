@@ -61,6 +61,16 @@
   }
 }
 
+/* A bigger invisible tap area for small links and buttons; it doesn't change how they look. */
+@utility tap-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -83,6 +93,21 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom on buttons; pinch zoom still works. */
+  touch-action: manipulation;
+}
+
+/*
+ * iPhone Safari zooms the page in whenever you tap a field whose text is under 16px,
+ * and doesn't zoom back out. On touch screens, fields are 16px. This sits outside
+ * the layers on purpose, so it wins over size utilities like text-sm.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-keep-size]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 body {

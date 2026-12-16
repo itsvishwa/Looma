@@ -192,7 +192,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <TransactionList items={items} ctx={{ accounts: ctx.accountsById, categories: ctx.categoriesById, people: ctx.peopleById, today: ctx.today, perspective: id }} />
           {hasMore && (
             <div className="p-3 text-center">
-              <Link href={`/accounts/${id}?page=${pageNum + 1}`} scroll={false} className="text-sm text-accent hover:underline">
+              <Link href={`/accounts/${id}?page=${pageNum + 1}`} scroll={false} className="tap-area text-sm text-accent hover:underline">
                 Show more
               </Link>
             </div>

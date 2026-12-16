@@ -83,7 +83,7 @@ export function RuleForm({
       ) : (
         <>
           <input type="hidden" name="kind" value="any" />
-          <button type="button" onClick={() => setShowAmounts(true)} className="w-fit px-1 text-left text-xs text-muted hover:text-ink">
+          <button type="button" onClick={() => setShowAmounts(true)} className="tap-area w-fit px-1 text-left text-xs text-muted hover:text-ink">
             + Only for certain amounts or types
           </button>
         </>

@@ -184,24 +184,24 @@ export function BudgetRowView({
   const fmt = (n: number) => formatMoney(n, baseCurrency);
   return (
     <div className={cn("group rounded-2xl px-3 py-3", pending && "opacity-50")}>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-medium">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="min-w-0 max-w-full truncate font-medium">
           {category ? `${category.icon} ${category.name}` : "Deleted category"}
         </span>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
           <span className="text-sm tabular-nums">
             {fmt(spent)} <span className="text-muted">of {fmt(available)}</span>
           </span>
           {editable && (
             <>
-              <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${category?.name ?? ""} budget`} className="rounded-full p-1.5 text-muted hover:bg-surface-2 hover:text-ink">
+              <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${category?.name ?? ""} budget`} className="-my-2 rounded-full p-2.5 text-muted hover:bg-surface-2 hover:text-ink">
                 <Pencil size={14} />
               </button>
               <button
                 type="button"
                 onClick={() => start(() => deleteBudgetAction(id))}
                 aria-label={`Remove ${category?.name ?? ""} budget`}
-                className="rounded-full p-1.5 text-muted hover:bg-surface-2 hover:text-negative"
+                className="-my-2 rounded-full p-2.5 text-muted hover:bg-surface-2 hover:text-negative"
               >
                 <Trash2 size={14} />
               </button>

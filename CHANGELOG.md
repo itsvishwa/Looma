@@ -2,6 +2,19 @@
 
 All notable changes to Looma. Versions follow [semantic versioning](https://semver.org).
 
+## [3.2.1] - 2026-12-16
+
+Friendlier on phones.
+
+### Fixed
+- On iPhones, tapping a text field zoomed the page in, and it stayed zoomed. Fields are now 16px on touch screens, the size Safari needs to leave the page alone. Double-tapping a button no longer zooms either; pinch zoom still works.
+- On narrow phones, budget rows squeezed the category name out of sight. The amount now moves to its own line when the name needs the room.
+
+### Changed
+- Small things are easier to tap without looking any different. The (?) help buttons, links like "Details", "Forecast", "+ Note" and "Show more", and the category Edit / Hide buttons now respond to a larger area around them.
+- The budget edit and delete buttons are bigger and further apart, and "Repeat this every month…" sits further from Delete on a transaction.
+- The logo at the top left is just the stones now, without the tile behind them.
+
 ## [3.2.0] - 2026-12-16
 
 ### Added
@@ -133,6 +146,7 @@ A full UI review: spacing, sizes, colours and motion made consistent across ever
 - CSV and JSON export.
 - Installable PWA.
 
+[3.2.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.2.1
 [3.2.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.2.0
 [3.1.1]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.1
 [3.1.0]: https://github.com/itsvishwa/Looma/releases/tag/v3.1.0

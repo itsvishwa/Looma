@@ -24,8 +24,8 @@ export function SideNav() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 px-4 py-6 md:flex">
       <Link href="/" className="mb-6 flex items-center gap-2.5 px-3">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent">
-          <LoomaSymbol size={20} />
+        <span className="flex size-9 items-center justify-center text-accent">
+          <LoomaSymbol size={28} />
         </span>
         <span className="text-lg font-semibold tracking-tight">Looma</span>
       </Link>

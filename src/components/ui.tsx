@@ -94,7 +94,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   return (
     <div className="mb-3 flex items-center justify-between px-1">
       <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{children}</h2>
-      {action}
+      {action && <span className="[&>a]:tap-area [&>button]:tap-area">{action}</span>}
     </div>
   );
 }

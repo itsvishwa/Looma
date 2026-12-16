@@ -191,7 +191,7 @@ export default async function Dashboard() {
           <span>
             <Term id="liabilities">You owe</Term> <span className="text-ink">{formatMoney(snap.liabilities, base)}</span>
           </span>
-          <Link href="/net-worth" className="ml-auto flex items-center gap-2 hover:text-ink" aria-label="Net worth over time">
+          <Link href="/net-worth" className="tap-area ml-auto flex items-center gap-2 hover:text-ink" aria-label="Net worth over time">
             <Sparkline values={history.map((h) => h.netWorth)} className="h-6 w-24" />
             <ChevronRight size={15} />
           </Link>

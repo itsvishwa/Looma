@@ -297,6 +297,7 @@ export function QuickAdd({
               id="amount"
               name="amount"
               aria-label="Amount"
+              data-keep-size
               value={amount}
               onChange={(e) => onAmountTyped(e.target.value)}
               inputMode="decimal"
@@ -485,7 +486,7 @@ export function QuickAdd({
             />
           </label>
           {!showDetails && (
-            <button type="button" onClick={() => setShowDetails(true)} className="ml-auto text-sm text-muted hover:text-ink">
+            <button type="button" onClick={() => setShowDetails(true)} className="tap-area ml-auto text-sm text-muted hover:text-ink">
               + Note
             </button>
           )}

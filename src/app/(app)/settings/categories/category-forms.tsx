@@ -35,7 +35,7 @@ export function CategoryRow({ category }: { category: Category }) {
           setOpenedWith(state);
           setEditing(true);
         }}
-        className="text-sm text-muted hover:text-ink"
+        className="tap-area text-sm text-muted hover:text-ink"
       >
         Edit
       </button>
@@ -43,7 +43,7 @@ export function CategoryRow({ category }: { category: Category }) {
         type="button"
         disabled={pending}
         onClick={() => start(() => setCategoryArchivedAction(category.id, !category.archived))}
-        className="text-sm text-muted hover:text-ink"
+        className="tap-area text-sm text-muted hover:text-ink"
       >
         {category.archived ? "Show" : "Hide"}
       </button>
